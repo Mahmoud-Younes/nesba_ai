@@ -10,6 +10,8 @@ import 'package:nesba_ai/core/firebase/profile_repo.dart';
 import 'package:nesba_ai/features/auth/data/repos/firebase_auth_repo.dart';
 import 'package:nesba_ai/features/auth/data/repos/google_auth_strategy.dart';
 import 'package:nesba_ai/features/log/data/repos/log_repo.dart';
+import 'package:nesba_ai/features/onboarding/data/firebase_profile_repo.dart';
+import 'package:nesba_ai/features/onboarding/data/firebase_profile_writer.dart';
 import 'package:nesba_ai/features/log/data/repos/mock_log_repo.dart';
 import 'package:nesba_ai/features/log/logic/log_cubit.dart';
 import 'package:nesba_ai/features/login/logic/login_cubit.dart';
@@ -50,7 +52,12 @@ Future<void> _initCore() async {
     )
     ..registerLazySingleton<MealsRepo>(PendingMealsRepo.new)
     ..registerLazySingleton<GoalRepo>(PendingGoalRepo.new)
-    ..registerLazySingleton<ProfileRepository>(PendingProfileRepo.new);
+    ..registerLazySingleton<ProfileRepository>(
+      () => FirebaseProfileRepo(sl<AuthSession>()),
+    )
+    ..registerLazySingleton<FirebaseProfileWriter>(
+      () => FirebaseProfileWriter(sl<AuthSession>()),
+    );
 }
 
 Future<void> _initLog() async {
