@@ -19,6 +19,10 @@ class FakeAuthRepo implements AuthRepo {
       uid = 'test-uid';
 
   @override
+  Future<String> createAccountWithEmail(String email, String password) async =>
+      uid = 'test-uid';
+
+  @override
   Future<String> signInWithGoogle() async => uid = 'test-uid';
 
   @override

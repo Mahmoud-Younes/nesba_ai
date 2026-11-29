@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$SignUpState {
 
- SignUpStatus get status; String get name; String get email; String get password; String get confirmPassword; String? get nameError; String? get emailError; String? get passwordError; String? get confirmPasswordError;
+ SignUpStatus get status; String get name; String get email; String get password; String get confirmPassword; String? get nameError; String? get emailError; String? get passwordError; String? get confirmPasswordError; AppError? get error;
 /// Create a copy of SignUpState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $SignUpStateCopyWith<SignUpState> get copyWith => _$SignUpStateCopyWithImpl<Sign
 @override
 bool operator ==(Object other) {
   final _this = this as SignUpState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SignUpState&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.password, _this.password) || other.password == _this.password)&&(identical(other.confirmPassword, _this.confirmPassword) || other.confirmPassword == _this.confirmPassword)&&(identical(other.nameError, _this.nameError) || other.nameError == _this.nameError)&&(identical(other.emailError, _this.emailError) || other.emailError == _this.emailError)&&(identical(other.passwordError, _this.passwordError) || other.passwordError == _this.passwordError)&&(identical(other.confirmPasswordError, _this.confirmPasswordError) || other.confirmPasswordError == _this.confirmPasswordError));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SignUpState&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.password, _this.password) || other.password == _this.password)&&(identical(other.confirmPassword, _this.confirmPassword) || other.confirmPassword == _this.confirmPassword)&&(identical(other.nameError, _this.nameError) || other.nameError == _this.nameError)&&(identical(other.emailError, _this.emailError) || other.emailError == _this.emailError)&&(identical(other.passwordError, _this.passwordError) || other.passwordError == _this.passwordError)&&(identical(other.confirmPasswordError, _this.confirmPasswordError) || other.confirmPasswordError == _this.confirmPasswordError)&&(identical(other.error, _this.error) || other.error == _this.error));
 }
 
 
 @override
 int get hashCode {
   final _this = this as SignUpState;
-  return Object.hash(runtimeType,_this.status,_this.name,_this.email,_this.password,_this.confirmPassword,_this.nameError,_this.emailError,_this.passwordError,_this.confirmPasswordError);
+  return Object.hash(runtimeType,_this.status,_this.name,_this.email,_this.password,_this.confirmPassword,_this.nameError,_this.emailError,_this.passwordError,_this.confirmPasswordError,_this.error);
 }
 
 @override
 String toString() {
   final _this = this as SignUpState;
-  return 'SignUpState(status: ${_this.status}, name: ${_this.name}, email: ${_this.email}, password: ${_this.password}, confirmPassword: ${_this.confirmPassword}, nameError: ${_this.nameError}, emailError: ${_this.emailError}, passwordError: ${_this.passwordError}, confirmPasswordError: ${_this.confirmPasswordError})';
+  return 'SignUpState(status: ${_this.status}, name: ${_this.name}, email: ${_this.email}, password: ${_this.password}, confirmPassword: ${_this.confirmPassword}, nameError: ${_this.nameError}, emailError: ${_this.emailError}, passwordError: ${_this.passwordError}, confirmPasswordError: ${_this.confirmPasswordError}, error: ${_this.error})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $SignUpStateCopyWith<$Res>  {
   factory $SignUpStateCopyWith(SignUpState value, $Res Function(SignUpState) _then) = _$SignUpStateCopyWithImpl;
 @useResult
 $Res call({
- SignUpStatus status, String name, String email, String password, String confirmPassword, String? nameError, String? emailError, String? passwordError, String? confirmPasswordError
+ SignUpStatus status, String name, String email, String password, String confirmPassword, String? nameError, String? emailError, String? passwordError, String? confirmPasswordError, AppError? error
 });
 
 
@@ -68,7 +68,7 @@ class _$SignUpStateCopyWithImpl<$Res>
 
 /// Create a copy of SignUpState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? name = null,Object? email = null,Object? password = null,Object? confirmPassword = null,Object? nameError = freezed,Object? emailError = freezed,Object? passwordError = freezed,Object? confirmPasswordError = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? status = null,Object? name = null,Object? email = null,Object? password = null,Object? confirmPassword = null,Object? nameError = freezed,Object? emailError = freezed,Object? passwordError = freezed,Object? confirmPasswordError = freezed,Object? error = freezed,}) {
   return _then(SignUpState(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as SignUpStatus,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -79,7 +79,8 @@ as String,nameError: freezed == nameError ? _self.nameError : nameError // ignor
 as String?,emailError: freezed == emailError ? _self.emailError : emailError // ignore: cast_nullable_to_non_nullable
 as String?,passwordError: freezed == passwordError ? _self.passwordError : passwordError // ignore: cast_nullable_to_non_nullable
 as String?,confirmPasswordError: freezed == confirmPasswordError ? _self.confirmPasswordError : confirmPasswordError // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as AppError?,
   ));
 }
 
@@ -164,10 +165,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( SignUpStatus status,  String name,  String email,  String password,  String confirmPassword,  String? nameError,  String? emailError,  String? passwordError,  String? confirmPasswordError)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( SignUpStatus status,  String name,  String email,  String password,  String confirmPassword,  String? nameError,  String? emailError,  String? passwordError,  String? confirmPasswordError,  AppError? error)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SignUpState() when $default != null:
-return $default(_that.status,_that.name,_that.email,_that.password,_that.confirmPassword,_that.nameError,_that.emailError,_that.passwordError,_that.confirmPasswordError);case _:
+return $default(_that.status,_that.name,_that.email,_that.password,_that.confirmPassword,_that.nameError,_that.emailError,_that.passwordError,_that.confirmPasswordError,_that.error);case _:
   return orElse();
 
 }
@@ -185,10 +186,10 @@ return $default(_that.status,_that.name,_that.email,_that.password,_that.confirm
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( SignUpStatus status,  String name,  String email,  String password,  String confirmPassword,  String? nameError,  String? emailError,  String? passwordError,  String? confirmPasswordError)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( SignUpStatus status,  String name,  String email,  String password,  String confirmPassword,  String? nameError,  String? emailError,  String? passwordError,  String? confirmPasswordError,  AppError? error)  $default,) {final _that = this;
 switch (_that) {
 case _SignUpState():
-return $default(_that.status,_that.name,_that.email,_that.password,_that.confirmPassword,_that.nameError,_that.emailError,_that.passwordError,_that.confirmPasswordError);case _:
+return $default(_that.status,_that.name,_that.email,_that.password,_that.confirmPassword,_that.nameError,_that.emailError,_that.passwordError,_that.confirmPasswordError,_that.error);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -205,10 +206,10 @@ return $default(_that.status,_that.name,_that.email,_that.password,_that.confirm
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( SignUpStatus status,  String name,  String email,  String password,  String confirmPassword,  String? nameError,  String? emailError,  String? passwordError,  String? confirmPasswordError)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( SignUpStatus status,  String name,  String email,  String password,  String confirmPassword,  String? nameError,  String? emailError,  String? passwordError,  String? confirmPasswordError,  AppError? error)?  $default,) {final _that = this;
 switch (_that) {
 case _SignUpState() when $default != null:
-return $default(_that.status,_that.name,_that.email,_that.password,_that.confirmPassword,_that.nameError,_that.emailError,_that.passwordError,_that.confirmPasswordError);case _:
+return $default(_that.status,_that.name,_that.email,_that.password,_that.confirmPassword,_that.nameError,_that.emailError,_that.passwordError,_that.confirmPasswordError,_that.error);case _:
   return null;
 
 }
@@ -220,7 +221,7 @@ return $default(_that.status,_that.name,_that.email,_that.password,_that.confirm
 
 
 class _SignUpState implements SignUpState {
-  const _SignUpState({this.status = SignUpStatus.idle, this.name = '', this.email = '', this.password = '', this.confirmPassword = '', this.nameError, this.emailError, this.passwordError, this.confirmPasswordError});
+  const _SignUpState({this.status = SignUpStatus.idle, this.name = '', this.email = '', this.password = '', this.confirmPassword = '', this.nameError, this.emailError, this.passwordError, this.confirmPasswordError, this.error});
   
 
 @override@JsonKey() final  SignUpStatus status;
@@ -232,6 +233,7 @@ class _SignUpState implements SignUpState {
 @override final  String? emailError;
 @override final  String? passwordError;
 @override final  String? confirmPasswordError;
+@override final  AppError? error;
 
 /// Create a copy of SignUpState
 /// with the given fields replaced by the non-null parameter values.
@@ -243,18 +245,18 @@ _$SignUpStateCopyWith<_SignUpState> get copyWith => __$SignUpStateCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SignUpState&&(identical(other.status, status) || other.status == status)&&(identical(other.name, name) || other.name == name)&&(identical(other.email, email) || other.email == email)&&(identical(other.password, password) || other.password == password)&&(identical(other.confirmPassword, confirmPassword) || other.confirmPassword == confirmPassword)&&(identical(other.nameError, nameError) || other.nameError == nameError)&&(identical(other.emailError, emailError) || other.emailError == emailError)&&(identical(other.passwordError, passwordError) || other.passwordError == passwordError)&&(identical(other.confirmPasswordError, confirmPasswordError) || other.confirmPasswordError == confirmPasswordError));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SignUpState&&(identical(other.status, status) || other.status == status)&&(identical(other.name, name) || other.name == name)&&(identical(other.email, email) || other.email == email)&&(identical(other.password, password) || other.password == password)&&(identical(other.confirmPassword, confirmPassword) || other.confirmPassword == confirmPassword)&&(identical(other.nameError, nameError) || other.nameError == nameError)&&(identical(other.emailError, emailError) || other.emailError == emailError)&&(identical(other.passwordError, passwordError) || other.passwordError == passwordError)&&(identical(other.confirmPasswordError, confirmPasswordError) || other.confirmPasswordError == confirmPasswordError)&&(identical(other.error, error) || other.error == error));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,status,name,email,password,confirmPassword,nameError,emailError,passwordError,confirmPasswordError);
+    return Object.hash(runtimeType,status,name,email,password,confirmPassword,nameError,emailError,passwordError,confirmPasswordError,error);
 }
 
 @override
 String toString() {
-    return 'SignUpState(status: $status, name: $name, email: $email, password: $password, confirmPassword: $confirmPassword, nameError: $nameError, emailError: $emailError, passwordError: $passwordError, confirmPasswordError: $confirmPasswordError)';
+    return 'SignUpState(status: $status, name: $name, email: $email, password: $password, confirmPassword: $confirmPassword, nameError: $nameError, emailError: $emailError, passwordError: $passwordError, confirmPasswordError: $confirmPasswordError, error: $error)';
 }
 
 
@@ -265,7 +267,7 @@ abstract mixin class _$SignUpStateCopyWith<$Res> implements $SignUpStateCopyWith
   factory _$SignUpStateCopyWith(_SignUpState value, $Res Function(_SignUpState) _then) = __$SignUpStateCopyWithImpl;
 @override @useResult
 $Res call({
- SignUpStatus status, String name, String email, String password, String confirmPassword, String? nameError, String? emailError, String? passwordError, String? confirmPasswordError
+ SignUpStatus status, String name, String email, String password, String confirmPassword, String? nameError, String? emailError, String? passwordError, String? confirmPasswordError, AppError? error
 });
 
 
@@ -282,7 +284,7 @@ class __$SignUpStateCopyWithImpl<$Res>
 
 /// Create a copy of SignUpState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? name = null,Object? email = null,Object? password = null,Object? confirmPassword = null,Object? nameError = freezed,Object? emailError = freezed,Object? passwordError = freezed,Object? confirmPasswordError = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? status = null,Object? name = null,Object? email = null,Object? password = null,Object? confirmPassword = null,Object? nameError = freezed,Object? emailError = freezed,Object? passwordError = freezed,Object? confirmPasswordError = freezed,Object? error = freezed,}) {
   return _then(_SignUpState(
 status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as SignUpStatus,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -293,7 +295,8 @@ as String,nameError: freezed == nameError ? _self.nameError : nameError // ignor
 as String?,emailError: freezed == emailError ? _self.emailError : emailError // ignore: cast_nullable_to_non_nullable
 as String?,passwordError: freezed == passwordError ? _self.passwordError : passwordError // ignore: cast_nullable_to_non_nullable
 as String?,confirmPasswordError: freezed == confirmPasswordError ? _self.confirmPasswordError : confirmPasswordError // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as AppError?,
   ));
 }
 

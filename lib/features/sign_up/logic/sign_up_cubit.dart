@@ -1,29 +1,39 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:nesba_ai/core/firebase/app_error.dart';
+import 'package:nesba_ai/core/firebase/auth_repo.dart';
 import 'package:nesba_ai/core/helpers/app_logger.dart';
 
 part 'sign_up_cubit.freezed.dart';
 part 'sign_up_state.dart';
 
-/// Mock signup — real FirebaseAuth wiring follows the social project's signup
-/// cubit when the data layer ships.
+/// Account creation. The cubit never touches Firebase: it calls [AuthRepo]
+/// and the repository hands back an [AppError] on failure.
 class SignUpCubit extends Cubit<SignUpState> {
-  SignUpCubit() : super(const SignUpState());
+  SignUpCubit(this._authRepo) : super(const SignUpState());
+
+  final AuthRepo _authRepo;
 
   static final RegExp _emailRegExp = RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$');
 
-  // Editing a field clears its error.
+  // Editing a field clears its error, and the provider failure with it —
+  // the old message must not outlive the input it described.
   void nameChanged(String value) =>
-      emit(state.copyWith(name: value, nameError: null));
+      emit(state.copyWith(name: value, nameError: null, error: null));
 
   void emailChanged(String value) =>
-      emit(state.copyWith(email: value, emailError: null));
+      emit(state.copyWith(email: value, emailError: null, error: null));
 
   void passwordChanged(String value) =>
-      emit(state.copyWith(password: value, passwordError: null));
+      emit(state.copyWith(password: value, passwordError: null, error: null));
 
-  void confirmPasswordChanged(String value) =>
-      emit(state.copyWith(confirmPassword: value, confirmPasswordError: null));
+  void confirmPasswordChanged(String value) => emit(
+    state.copyWith(
+      confirmPassword: value,
+      confirmPasswordError: null,
+      error: null,
+    ),
+  );
 
   // Field error texts arrive pre-translated (cubit holds no BuildContext).
   Future<void> signup({
@@ -50,7 +60,9 @@ class SignUpCubit extends Cubit<SignUpState> {
       );
       return;
     }
-    appLog('signup started: $email');
+    // No address in the log line: the email is the user's, and a provider
+    // failure is identifiable without it.
+    appLog('signup started');
     emit(
       state.copyWith(
         status: SignUpStatus.loading,
@@ -58,11 +70,17 @@ class SignUpCubit extends Cubit<SignUpState> {
         emailError: null,
         passwordError: null,
         confirmPasswordError: null,
+        error: null,
       ),
     );
-    // TODO(firebase): FirebaseAuth createUserWithEmailAndPassword — failures emit SignUpStatus.error.
-    await Future.delayed(const Duration(milliseconds: 800));
-    appLog('signup success: $email');
-    emit(state.copyWith(status: SignUpStatus.success));
+    try {
+      await _authRepo.createAccountWithEmail(email, state.password);
+      appLog('signup success');
+      emit(state.copyWith(status: SignUpStatus.success));
+    } on AppError catch (error) {
+      // Loading clears and the typed failure lands in state; everything
+      // the user typed stays, so a retry costs no retyping.
+      emit(state.copyWith(status: SignUpStatus.error, error: error));
+    }
   }
 }

@@ -28,5 +28,30 @@ class AuthSession {
     return result.user!.uid;
   }
 
+  Future<String> signInWithEmail(String email, String password) async {
+    final UserCredential result = await _auth.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+    return result.user!.uid;
+  }
+
+  Future<String> createAccountWithEmail(String email, String password) async {
+    final UserCredential result = await _auth.createUserWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+    return result.user!.uid;
+  }
+
+  /// Email ownership is proved by the Firebase link, so a new account asks
+  /// for one straight away. A send failure never fails the sign-up: the
+  /// account exists either way and the link can be requested again.
+  Future<void> sendEmailVerification() async {
+    final User? user = _auth.currentUser;
+    if (user == null || user.emailVerified) return;
+    await user.sendEmailVerification();
+  }
+
   Future<void> signOut() => _auth.signOut();
 }
