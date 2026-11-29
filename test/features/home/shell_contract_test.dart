@@ -11,40 +11,36 @@ void main() {
   setUp(MockTodayDataSource.instance.reset);
 
   test('a meal saved on the log gate is the meal the review gate reads',
-      () async {
-    final LogCubit log = LogCubit(MockLogRepo());
-    final ReviewCubit review = ReviewCubit(MockReviewRepo());
-    await log.loadTodayMeals();
-    final int before = log.state.consumedKcal;
+          () async {
+        final LogCubit log = LogCubit(MockLogRepo());
+        final ReviewCubit review = ReviewCubit(MockReviewRepo());
+        await log.loadTodayMeals();
+        final int before = log.state.consumedKcal;
 
-    log.resultArrived(await MockLogRepo().analyzeMeal('وجبة اختبار'));
-    await log.saveMeal();
-    expect(log.state.consumedKcal, before + 430);
+        log.resultArrived(await MockLogRepo().analyzeMeal('وجبة اختبار'));
+        await log.saveMeal();
+        expect(log.state.consumedKcal, before + 430);
 
-    // The gate refresh the shell triggers on arrival re-reads the source.
-    await review.load();
-    expect(review.state.summary?['consumed'], log.state.consumedKcal);
-    expect(review.state.meals.first['id'], log.state.todayMeals.first['id']);
-    expect(
-      review.state.meals.first['name'],
-      log.state.todayMeals.first['name'],
-    );
-    await log.close();
-    await review.close();
-  });
+        await review.load();
+        expect(review.state.summary?['consumed'], log.state.consumedKcal);
+        expect(review.state.meals.first['id'], log.state.todayMeals.first['id']);
+        expect(
+          review.state.meals.first['name'],
+          log.state.todayMeals.first['name'],
+        );
+        await log.close();
+        await review.close();
+      });
 
-  test('review delete is undoable locally and the gates converge on undo',
-      () async {
+  test('review delete is undoable and the gates converge on undo', () async {
     final LogCubit log = LogCubit(MockLogRepo());
     final ReviewCubit review = ReviewCubit(MockReviewRepo());
     await log.loadTodayMeals();
     await review.load();
 
-    // The mock keeps deletes client-side with the undo snapshot (the real
-    // backend will sync them); undo restores the exact pre-delete list.
-    review.removeMeal(review.state.meals.first);
+    await review.removeMeal(review.state.meals.first['id'] as String);
     expect(review.state.meals.length, 3);
-    review.undoRemoveMeal();
+    await review.undoRemoveMeal();
     expect(review.state.meals.length, 4);
 
     await log.loadTodayMeals();

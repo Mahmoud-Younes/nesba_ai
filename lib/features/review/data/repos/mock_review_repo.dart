@@ -1,3 +1,4 @@
+import 'package:nesba_ai/core/firebase/app_error.dart';
 import 'package:nesba_ai/features/home/data/mock_today_data_source.dart';
 import 'package:nesba_ai/features/review/data/models/week_summary.dart';
 import 'package:nesba_ai/features/review/data/repos/review_repo.dart';
@@ -10,6 +11,15 @@ class MockReviewRepo implements ReviewRepo {
 
   // Six closed days, oldest first; null keeps one day honestly blank.
   static const List<int?> _history = <int?>[null, 1320, 1100, 2140, 1650, 1510];
+
+  /// Test hook: when true, the next write fails like a rejected Firestore
+  /// call. Used only by tests.
+  bool failWrites = false;
+
+  // Removed rows keyed by id, with their original position, so undo puts
+  // the row back in the same slot.
+  final Map<String, ({int index, Map<String, dynamic> row})> _removed =
+  <String, ({int index, Map<String, dynamic> row})>{};
 
   @override
   Future<List<Map<String, dynamic>>> todayMeals() async {
@@ -36,11 +46,25 @@ class MockReviewRepo implements ReviewRepo {
   }
 
   @override
-  void removeMeal(String id) => MockTodayDataSource.instance.removeMeal(id);
+  Future<void> removeMeal(String mealId) async {
+    if (failWrites) throw const MealWriteException(AppError.network);
+    final List<Map<String, dynamic>> rows =
+    MockTodayDataSource.instance.todayMeals();
+    final int index =
+    rows.indexWhere((Map<String, dynamic> r) => r['id'] == mealId);
+    if (index < 0) throw const MealWriteException(AppError.unknown);
+    _removed[mealId] = (index: index, row: rows[index]);
+    MockTodayDataSource.instance.removeMeal(mealId);
+  }
 
   @override
-  void restoreMeal(int index, Map<String, dynamic> row) =>
-      MockTodayDataSource.instance.insertMeal(index, row);
+  Future<void> restoreMeal(String mealId) async {
+    if (failWrites) throw const MealWriteException(AppError.network);
+    final ({int index, Map<String, dynamic> row})? saved =
+    _removed.remove(mealId);
+    if (saved == null) throw const MealWriteException(AppError.unknown);
+    MockTodayDataSource.instance.insertMeal(saved.index, saved.row);
+  }
 
   @override
   Future<WeekSummary> weekSummary() async {
