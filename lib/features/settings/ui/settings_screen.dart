@@ -43,7 +43,46 @@ class SettingsScreen extends StatelessWidget {
               verticalSpace(AppSpacing.s16),
               NesSectionCard(child: _aboutSection(context)),
               verticalSpace(AppSpacing.s16),
+              NesSectionCard(child: _editProfileRow(context)),
+              verticalSpace(AppSpacing.s16),
               NesSectionCard(child: _signOutRow(context)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Opens the same profile form the log gate shows on first use, so
+  /// there is one screen to maintain and one place answers can change.
+  Widget _editProfileRow(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () => context.pushName(AppRoutes.profile),
+        borderRadius: BorderRadius.circular(AppRadius.small.r),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: TextApp(
+                  text: context.translate(LangKeys.profileEdit),
+                  theme: context.textStyle.copyWith(
+                    fontSize: AppTypeScale.titleMedium.sp,
+                    fontWeight: FontWeightHelper.medium,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ),
+              Icon(
+                Directionality.of(context) == TextDirection.ltr
+                    ? Icons.chevron_right
+                    : Icons.chevron_left,
+                size: 24.r,
+                color: scheme.onSurfaceVariant,
+              ),
             ],
           ),
         ),
