@@ -63,6 +63,10 @@ class _ProfileView extends StatelessWidget {
                   _choices(context, state),
                   verticalSpace(AppSpacing.s16),
                   _restrictions(context, state),
+                  if (state.showsRecalculate) ...<Widget>[
+                    verticalSpace(AppSpacing.s16),
+                    _recalculate(context, state),
+                  ],
                   verticalSpace(AppSpacing.s16),
                   _actions(context, state),
                 ],
@@ -323,6 +327,53 @@ class _ProfileView extends StatelessWidget {
     RestrictionCategory.soy => LangKeys.restrictionSoy,
     RestrictionCategory.unknown => LangKeys.restrictionUnchecked,
   };
+
+  // ---- recalculate -----------------------------------------------------
+
+  /// Offered only for a goal this app worked out.
+  ///
+  /// A manual goal is never recalculated over — the user typed that
+  /// number deliberately, and replacing it because a weight changed
+  /// would quietly discard a decision. The goal card elsewhere shows the
+  /// estimate and its source without this button, so there is exactly
+  /// one place a recalculation can be asked for.
+  Widget _recalculate(BuildContext context, ProfileState state) {
+    final ProfileCubit cubit = context.read<ProfileCubit>();
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool busy = state.status == ProfileStatus.saving;
+    return NesSectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          NesFieldLabel(text: context.translate(LangKeys.settingsDailyGoal)),
+          verticalSpace(AppSpacing.s4),
+          TextApp(
+            // Names the source, so "calculated" is visible as the reason
+            // this button is here and a manual goal's absence makes sense.
+            text: context.translate(LangKeys.goalSourceCalculated),
+            theme: context.textStyle.copyWith(
+              fontSize: AppTypeScale.bodySmall.sp,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          verticalSpace(AppSpacing.s12),
+          OutlinedButton(
+            onPressed: busy || !state.canCalculate ? null : cubit.recalculate,
+            style: OutlinedButton.styleFrom(
+              minimumSize: Size.fromHeight(AppSpacing.s48.h),
+            ),
+            child: TextApp(
+              text: context.translate(LangKeys.goalRecalculate),
+              theme: context.textStyle.copyWith(
+                fontSize: AppTypeScale.labelLarge.sp,
+                fontWeight: FontWeightHelper.semiBold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   // ---- actions --------------------------------------------------------
 
