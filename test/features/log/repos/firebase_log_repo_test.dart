@@ -1,0 +1,248 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nesba_ai/core/firebase/app_error.dart';
+import 'package:nesba_ai/core/firebase/auth_session.dart';
+import 'package:nesba_ai/core/firebase/firestore_schema.dart';
+import 'package:nesba_ai/core/firebase/goal_repo.dart';
+import 'package:nesba_ai/core/firebase/goal_value.dart';
+import 'package:nesba_ai/core/firebase/meal_alternatives.dart';
+import 'package:nesba_ai/core/firebase/meal_row.dart';
+import 'package:nesba_ai/core/firebase/meals_repo.dart';
+import 'package:nesba_ai/features/log/data/models/analysis_result.dart';
+import 'package:nesba_ai/features/log/data/models/meal_item.dart';
+import 'package:nesba_ai/features/log/data/repos/firebase_log_repo.dart';
+
+class _FirebaseAuthDouble implements FirebaseAuth {
+  _FirebaseAuthDouble(this.uid);
+
+  String? uid;
+  int currentUserReads = 0;
+
+  @override
+  User? get currentUser {
+    currentUserReads++;
+    final String? currentUid = uid;
+    return currentUid == null ? null : _UserDouble(currentUid);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _UserDouble implements User {
+  _UserDouble(this.uid);
+
+  @override
+  final String uid;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _MealsRepo implements MealsRepo {
+  List<MealRow> rows = <MealRow>[];
+  MealRow? writtenMeal;
+  String? returnedId;
+  String? undoneId;
+  Object? saveError;
+  Object? undoError;
+  final List<String> calls = <String>[];
+
+  @override
+  Stream<List<MealRow>> watchTodayMeals() {
+    calls.add('watchTodayMeals');
+    return Stream<List<MealRow>>.value(rows);
+  }
+
+  @override
+  Future<String> saveMeal(MealRow meal) async {
+    calls.add('saveMeal');
+    if (saveError case final Object error) throw error;
+    writtenMeal = meal;
+    return returnedId ?? meal.id;
+  }
+
+  @override
+  Future<void> undoSave(String mealId) async {
+    calls.add('undoSave');
+    if (undoError case final Object error) throw error;
+    undoneId = mealId;
+  }
+
+  @override
+  Future<void> removeMeal(String mealId) async => throw UnimplementedError();
+
+  @override
+  Future<void> restoreMeal(String mealId) async => throw UnimplementedError();
+
+  @override
+  Future<void> retryWrite(String mealId) async => throw UnimplementedError();
+
+  @override
+  Stream<List<RawAlternative>> watchAlternatives(String mealId) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> saveAlternatives(
+    String mealId,
+    List<RawAlternative> alternatives,
+  ) async => throw UnimplementedError();
+}
+
+class _GoalRepo implements GoalRepo {
+  GoalValue goal = const GoalValue();
+  Object? readError;
+
+  @override
+  Future<GoalValue> readGoal() async {
+    if (readError case final Object error) throw error;
+    return goal;
+  }
+
+  @override
+  Stream<GoalValue> watchGoal() => Stream<GoalValue>.value(goal);
+
+  @override
+  Future<void> writeGoal(GoalValue goal) async => throw UnimplementedError();
+}
+
+const AnalysisResult _result = AnalysisResult(
+  descriptionEcho: 'دجاج وأرز',
+  kcal: 520,
+  verdict: VerdictLevel.acceptable,
+  proteinGrams: 32,
+  carbsGrams: 60,
+  fatGrams: 12,
+  items: <MealItem>[],
+  advice: '',
+  verdictWhy: '',
+);
+
+void main() {
+  late _MealsRepo mealsRepo;
+  late _GoalRepo goalRepo;
+  late _FirebaseAuthDouble firebaseAuth;
+  late FirebaseLogRepo repo;
+
+  setUp(() {
+    mealsRepo = _MealsRepo();
+    goalRepo = _GoalRepo();
+    firebaseAuth = _FirebaseAuthDouble('user-1');
+    repo = FirebaseLogRepo(
+      authSession: AuthSession(firebaseAuth),
+      mealsRepo: mealsRepo,
+      goalRepo: goalRepo,
+      generateMealId: () => 'generated-meal-id',
+      now: () => DateTime(2026, 11, 29, 12, 30),
+    );
+  });
+
+  test('reads and maps today meals through the shared mapper', () async {
+    final DateTime loggedAt = DateTime(2026, 11, 29, 8, 15);
+    mealsRepo.rows = <MealRow>[
+      MealRow(
+        id: 'meal-1',
+        name: 'فطور',
+        type: 'breakfast',
+        kcal: 350,
+        loggedAt: loggedAt,
+        dayKey: MealRow.dayKeyFor(loggedAt),
+        timeText: '08:15',
+        sync: 'ok',
+      ),
+    ];
+
+    final List<Map<String, dynamic>> rows = await repo.todayMeals();
+
+    expect(mealsRepo.calls, <String>['watchTodayMeals']);
+    expect(rows.single, <String, dynamic>{
+      'id': 'meal-1',
+      'name': 'فطور',
+      'type': 'breakfast',
+      'kcal': 350,
+      'time': '08:15',
+      'sync': 'ok',
+      'groupKey': 'today',
+    });
+    expect(firebaseAuth.currentUserReads, 1);
+  });
+
+  test('generates the ID before save and stores it on the meal row', () async {
+    final String id = await repo.saveMeal(_result);
+
+    expect(id, 'generated-meal-id');
+    expect(mealsRepo.writtenMeal?.id, id);
+    expect(mealsRepo.writtenMeal?.name, _result.descriptionEcho);
+    expect(mealsRepo.writtenMeal?.kcal, _result.kcal);
+    expect(mealsRepo.writtenMeal?.dayKey, '2026-11-29');
+    expect(mealsRepo.writtenMeal?.loggedAt, DateTime(2026, 11, 29, 12, 30));
+    expect(mealsRepo.writtenMeal?.timeText, '12:30');
+    expect(mealsRepo.writtenMeal?.sync, FirestoreSchema.syncPending);
+    expect(mealsRepo.writtenMeal?.type, 'breakfast');
+    expect(firebaseAuth.currentUserReads, 1);
+  });
+
+  test(
+    'rejects a MealsRepo result that differs from the supplied ID',
+    () async {
+      mealsRepo.returnedId = 'different-id';
+
+      await expectLater(repo.saveMeal(_result), throwsA(AppError.unknown));
+      expect(mealsRepo.writtenMeal?.id, 'generated-meal-id');
+    },
+  );
+
+  test('undo uses the exact ID returned from the successful save', () async {
+    final String savedId = await repo.saveMeal(_result);
+    await repo.undoSave(savedId);
+
+    expect(mealsRepo.undoneId, 'generated-meal-id');
+    expect(firebaseAuth.currentUserReads, 2);
+  });
+
+  test(
+    'reads an unset goal as zero and a configured goal as its calories',
+    () async {
+      expect(await repo.todayGoal(), 0);
+      goalRepo.goal = const GoalValue(kcal: 1900, source: GoalSource.manual);
+      expect(await repo.todayGoal(), 1900);
+      expect(firebaseAuth.currentUserReads, 2);
+    },
+  );
+
+  test('resolves the signed-in user for each public operation', () async {
+    await repo.todayMeals();
+    firebaseAuth.uid = null;
+
+    await expectLater(repo.todayGoal(), throwsA(AppError.invalidCredentials));
+    expect(firebaseAuth.currentUserReads, 2);
+    expect(mealsRepo.calls, <String>['watchTodayMeals']);
+  });
+
+  test(
+    'analysis requires a user and reports the pending Task 2 operation',
+    () async {
+      await expectLater(
+        repo.analyzeMeal('دجاج وأرز'),
+        throwsA(AppError.unknown),
+      );
+      expect(firebaseAuth.currentUserReads, 1);
+
+      firebaseAuth.uid = null;
+      await expectLater(
+        repo.analyzeMeal('دجاج وأرز'),
+        throwsA(AppError.invalidCredentials),
+      );
+      expect(firebaseAuth.currentUserReads, 2);
+    },
+  );
+
+  test('maps repository failures to safe shared errors', () async {
+    mealsRepo.saveError = TimeoutException('private detail');
+
+    await expectLater(repo.saveMeal(_result), throwsA(AppError.timeout));
+    expect('$AppError.timeout'.contains('private detail'), isFalse);
+  });
+}

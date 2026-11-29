@@ -1,0 +1,136 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:intl/intl.dart';
+import 'package:nesba_ai/core/firebase/app_error.dart';
+import 'package:nesba_ai/core/firebase/auth_session.dart';
+import 'package:nesba_ai/core/firebase/firestore_meal_mapper.dart';
+import 'package:nesba_ai/core/firebase/firestore_schema.dart';
+import 'package:nesba_ai/core/firebase/goal_repo.dart';
+import 'package:nesba_ai/core/firebase/meal_row.dart';
+import 'package:nesba_ai/core/firebase/meals_repo.dart';
+import 'package:nesba_ai/features/log/data/models/analysis_result.dart';
+import 'package:nesba_ai/features/log/data/repos/log_repo.dart';
+
+/// Adapts the shared Firebase contracts to the log feature's existing API.
+class FirebaseLogRepo implements LogRepo {
+  factory FirebaseLogRepo({
+    required AuthSession authSession,
+    required MealsRepo mealsRepo,
+    required GoalRepo goalRepo,
+    String Function()? generateMealId,
+    DateTime Function()? now,
+  }) => FirebaseLogRepo._(
+    authSession,
+    mealsRepo,
+    goalRepo,
+    generateMealId: generateMealId,
+    now: now,
+  );
+
+  FirebaseLogRepo._(
+    this._authSession,
+    this._mealsRepo,
+    this._goalRepo, {
+    String Function()? generateMealId,
+    DateTime Function()? now,
+  }) : _generateMealId = generateMealId ?? _newMealId,
+       _now = now ?? DateTime.now;
+
+  final AuthSession _authSession;
+  final MealsRepo _mealsRepo;
+  final GoalRepo _goalRepo;
+  final String Function() _generateMealId;
+  final DateTime Function() _now;
+
+  @override
+  Future<AnalysisResult> analyzeMeal(String description) async {
+    _requireSignedInUser();
+    throw AppError.unknown;
+  }
+
+  @override
+  Future<String> saveMeal(AnalysisResult result) async {
+    _requireSignedInUser();
+    final DateTime loggedAt = _now();
+    final String mealId = _generateMealId();
+    final MealRow meal = MealRow(
+      id: mealId,
+      name: result.descriptionEcho,
+      type: 'breakfast',
+      kcal: result.kcal,
+      loggedAt: loggedAt,
+      dayKey: MealRow.dayKeyFor(loggedAt),
+      timeText: DateFormat('HH:mm').format(loggedAt),
+      sync: FirestoreSchema.syncPending,
+    );
+
+    try {
+      final String savedId = await _mealsRepo.saveMeal(meal);
+      if (savedId != mealId) throw AppError.unknown;
+      return mealId;
+    } on Object catch (error) {
+      throw _asAppError(error);
+    }
+  }
+
+  @override
+  Future<void> undoSave(String mealId) async {
+    _requireSignedInUser();
+    try {
+      await _mealsRepo.undoSave(mealId);
+    } on Object catch (error) {
+      throw _asAppError(error);
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> todayMeals() async {
+    _requireSignedInUser();
+    try {
+      final List<MealRow> meals = await _mealsRepo.watchTodayMeals().first;
+      return meals.map(FirestoreMealMapper.toUiRow).toList();
+    } on Object catch (error) {
+      throw _asAppError(error);
+    }
+  }
+
+  @override
+  Future<int> todayGoal() async {
+    _requireSignedInUser();
+    try {
+      final goal = await _goalRepo.readGoal();
+      return goal.isUnset ? 0 : goal.kcal!;
+    } on Object catch (error) {
+      throw _asAppError(error);
+    }
+  }
+
+  void _requireSignedInUser() {
+    final String? uid = _authSession.uid;
+    if (uid == null || uid.isEmpty) throw AppError.invalidCredentials;
+  }
+
+  static String _newMealId() {
+    const String alphabet =
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    final Random random = Random.secure();
+    return List<String>.generate(
+      20,
+      (_) => alphabet[random.nextInt(alphabet.length)],
+      growable: false,
+    ).join();
+  }
+
+  static AppError _asAppError(Object error) {
+    if (error is AppError) return error;
+    if (error is FirebaseException) {
+      return appErrorFromFirestoreCode(error.code);
+    }
+    if (error is TimeoutException) return AppError.timeout;
+    if (error is SocketException) return AppError.network;
+    return AppError.unknown;
+  }
+}
