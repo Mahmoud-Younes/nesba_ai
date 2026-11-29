@@ -23,6 +23,10 @@ class AuthSession {
 
   String? get uid => _auth.currentUser?.uid;
 
+  String? get email => _auth.currentUser?.email;
+
+  String? get displayName => _auth.currentUser?.displayName;
+
   Future<String> signInWithCredential(AuthCredential credential) async {
     final UserCredential result = await _auth.signInWithCredential(credential);
     return result.user!.uid;

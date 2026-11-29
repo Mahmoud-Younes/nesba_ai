@@ -4,7 +4,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:nesba_ai/core/firebase/app_error.dart';
 import 'package:nesba_ai/core/firebase/auth_repo.dart';
 import 'package:nesba_ai/core/firebase/auth_session.dart';
+import 'package:nesba_ai/core/firebase/user_document.dart';
 import 'package:nesba_ai/core/helpers/app_logger.dart';
+import 'package:nesba_ai/core/service/shared_pref/pref_keys.dart';
+import 'package:nesba_ai/core/service/shared_pref/shared_pref.dart';
 import 'package:nesba_ai/features/auth/data/repos/google_auth_strategy.dart';
 
 /// The real [AuthRepo]. Every call goes through [AuthSession], which owns
@@ -20,14 +23,25 @@ class FirebaseAuthRepo implements AuthRepo {
   final AuthSession _session;
   final GoogleAuthStrategy _google;
 
+  /// Firebase's own provider ids, so the stored value matches what the
+  /// console shows for the same account.
+  static const String _passwordProvider = 'password';
+  static const String _googleProvider = 'google.com';
+
   @override
-  Future<String> signInWithEmail(String email, String password) =>
-      _guard(() => _session.signInWithEmail(email, password), 'sign in');
+  Future<String> signInWithEmail(String email, String password) {
+    return _guard(() async {
+      final String uid = await _session.signInWithEmail(email, password);
+      await _ensureDoc(uid, _passwordProvider);
+      return uid;
+    }, 'sign in');
+  }
 
   @override
   Future<String> createAccountWithEmail(String email, String password) {
     return _guard(() async {
       final String uid = await _session.createAccountWithEmail(email, password);
+      await _ensureDoc(uid, _passwordProvider);
       // The account exists now; a failed link send must not undo that, so
       // it is deliberately not inside the guard's failure path.
       unawaited(_sendVerificationQuietly());
@@ -41,7 +55,9 @@ class FirebaseAuthRepo implements AuthRepo {
       final AuthCredential? credential = await _google.credential();
       // Dismissed picker: no session, no error, no message.
       if (credential == null) return null;
-      return _session.signInWithCredential(credential);
+      final String uid = await _session.signInWithCredential(credential);
+      await _ensureDoc(uid, _googleProvider);
+      return uid;
     }, 'google sign in');
   }
 
@@ -53,6 +69,26 @@ class FirebaseAuthRepo implements AuthRepo {
       await _google.signOut();
       await _session.signOut();
     }, 'sign out');
+  }
+
+  /// Creates the user document on first sign-in and backfills missing
+  /// fields afterwards. The goal is never written here — that field has
+  /// one writer, and it is not this one.
+  ///
+  /// A failure must not fail the sign-in: the user is authenticated, and
+  /// the next sign-in calls this again.
+  Future<void> _ensureDoc(String uid, String provider) async {
+    try {
+      await ensureUserDoc(
+        uid: uid,
+        authProvider: provider,
+        locale: SharedPref().getString(PrefKeys.language) ?? 'en',
+        email: _session.email,
+        displayName: _session.displayName,
+      );
+    } catch (_) {
+      appLog('user document not ensured', level: AppLogLevel.warning);
+    }
   }
 
   /// Runs [action] and converts anything it throws into an [AppError].
