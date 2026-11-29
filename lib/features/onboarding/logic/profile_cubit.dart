@@ -1,17 +1,14 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:nesba_ai/core/firebase/app_error.dart';
-import 'package:nesba_ai/core/firebase/auth_session.dart';
 import 'package:nesba_ai/core/firebase/goal_state.dart';
 import 'package:nesba_ai/core/firebase/goal_value.dart';
-import 'package:nesba_ai/core/firebase/goal_writer.dart';
 import 'package:nesba_ai/core/firebase/profile_repo.dart';
 import 'package:nesba_ai/core/firebase/restriction_category.dart';
 import 'package:nesba_ai/core/firebase/user_profile.dart';
 import 'package:nesba_ai/core/helpers/app_logger.dart';
 import 'package:nesba_ai/features/onboarding/data/calorie_calculator.dart';
-import 'package:nesba_ai/features/onboarding/data/firebase_goal_reader.dart';
-import 'package:nesba_ai/features/onboarding/data/firebase_profile_writer.dart';
+import 'package:nesba_ai/features/onboarding/data/profile_ports.dart';
 import 'package:nesba_ai/features/onboarding/logic/arabic_numerals.dart';
 
 part 'profile_cubit.freezed.dart';
@@ -23,13 +20,12 @@ part 'profile_state.dart';
 /// The profile is optional throughout. Nothing here forces a complete
 /// answer, and nothing blocks the rest of the app on one.
 class ProfileCubit extends Cubit<ProfileState> {
-  ProfileCubit(this._repository, this._writer, this._goals, this._session)
+  ProfileCubit(this._repository, this._writer, this._goals)
     : super(const ProfileState());
 
   final ProfileRepository _repository;
-  final FirebaseProfileWriter _writer;
-  final FirebaseGoalReader _goals;
-  final AuthSession _session;
+  final ProfileWriter _writer;
+  final GoalReader _goals;
 
   /// Loads the stored profile into the form, carrying over a goal set
   /// before this release on the way.
@@ -159,12 +155,7 @@ class ProfileCubit extends Cubit<ProfileState> {
     bodyGoal: state.bodyGoal!,
   );
 
-  Future<void> _writeGoal(GoalValue goal) async {
-    final String? uid = _session.uid;
-    if (uid == null || goal.isUnset) return;
-    await writeGoalValue(uid: uid, goal: goal);
-    appLog('goal written: ${goal.source?.name}');
-  }
+  Future<void> _writeGoal(GoalValue goal) => _writer.writeGoal(goal);
 
   Future<GoalValue> _readGoal() async {
     try {

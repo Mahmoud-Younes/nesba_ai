@@ -68,7 +68,6 @@ Future<void> _initCore() async {
         sl<ProfileRepository>(),
         sl<FirebaseProfileWriter>(),
         sl<FirebaseGoalReader>(),
-        sl<AuthSession>(),
       ),
     );
 }

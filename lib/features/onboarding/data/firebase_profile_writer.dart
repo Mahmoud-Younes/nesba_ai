@@ -8,6 +8,7 @@ import 'package:nesba_ai/core/firebase/user_profile.dart';
 import 'package:nesba_ai/core/helpers/app_logger.dart';
 import 'package:nesba_ai/core/service/shared_pref/pref_keys.dart';
 import 'package:nesba_ai/core/service/shared_pref/shared_pref.dart';
+import 'package:nesba_ai/features/onboarding/data/profile_ports.dart';
 
 /// Writes the profile — everything except the goal number.
 ///
@@ -15,10 +16,21 @@ import 'package:nesba_ai/core/service/shared_pref/shared_pref.dart';
 /// has one writer, [writeGoalValue], and routing the goal through this
 /// class as well would reintroduce the read-then-write race that writer
 /// exists to prevent.
-class FirebaseProfileWriter {
+class FirebaseProfileWriter implements ProfileWriter {
   FirebaseProfileWriter(this._session);
 
   final AuthSession _session;
+
+  /// Delegates to the one shared writer, inside its transaction. The
+  /// cubit calls this instead of holding a uid, and the field still has
+  /// a single way in.
+  @override
+  Future<void> writeGoal(GoalValue goal) async {
+    final String? uid = _session.uid;
+    if (uid == null || goal.isUnset) return;
+    await writeGoalValue(uid: uid, goal: goal);
+    appLog('goal written: ${goal.source?.name}');
+  }
 
   DocumentReference<Map<String, dynamic>>? _doc() {
     final String? uid = _session.uid;
@@ -34,6 +46,7 @@ class FirebaseProfileWriter {
   /// about must not erase a value already in the document. Writing is a
   /// single merge — no read first, so two devices saving at once cannot
   /// overwrite each other's untouched fields.
+  @override
   Future<void> saveProfile(UserProfile profile) async {
     final DocumentReference<Map<String, dynamic>>? doc = _doc();
     if (doc == null) return;
@@ -61,6 +74,7 @@ class FirebaseProfileWriter {
   /// Stored on the user document, not in preferences, so the choice is
   /// the account's: skipping on one phone must not re-prompt on another,
   /// and a different account on the same phone must still be asked.
+  @override
   Future<void> markSkipped() async {
     final DocumentReference<Map<String, dynamic>>? doc = _doc();
     if (doc == null) return;
@@ -77,6 +91,7 @@ class FirebaseProfileWriter {
   /// user typed it by hand, and a hand-set goal is never recalculated
   /// over — then the local key is removed so the migration cannot run
   /// twice or outlive the account that owned it.
+  @override
   Future<void> migrateLegacyGoal() async {
     final String? uid = _session.uid;
     if (uid == null) return;
