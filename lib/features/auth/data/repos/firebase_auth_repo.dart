@@ -5,6 +5,7 @@ import 'package:nesba_ai/core/firebase/app_error.dart';
 import 'package:nesba_ai/core/firebase/auth_repo.dart';
 import 'package:nesba_ai/core/firebase/auth_session.dart';
 import 'package:nesba_ai/core/helpers/app_logger.dart';
+import 'package:nesba_ai/features/auth/data/repos/google_auth_strategy.dart';
 
 /// The real [AuthRepo]. Every call goes through [AuthSession], which owns
 /// the Firebase Auth SDK, and every failure leaves here as an [AppError].
@@ -14,9 +15,10 @@ import 'package:nesba_ai/core/helpers/app_logger.dart';
 /// into approved copy. That is the whole point of the boundary: a raw
 /// provider string must never reach a user, in either language.
 class FirebaseAuthRepo implements AuthRepo {
-  FirebaseAuthRepo(this._session);
+  FirebaseAuthRepo(this._session, this._google);
 
   final AuthSession _session;
+  final GoogleAuthStrategy _google;
 
   @override
   Future<String> signInWithEmail(String email, String password) =>
@@ -34,15 +36,23 @@ class FirebaseAuthRepo implements AuthRepo {
   }
 
   @override
-  Future<String> signInWithGoogle() {
-    // Lands with the Google strategy task; the pending repo's throw is
-    // replaced there, not here.
-    throw UnimplementedError('google strategy');
+  Future<String?> signInWithGoogle() {
+    return _guard(() async {
+      final AuthCredential? credential = await _google.credential();
+      // Dismissed picker: no session, no error, no message.
+      if (credential == null) return null;
+      return _session.signInWithCredential(credential);
+    }, 'google sign in');
   }
 
   @override
   Future<void> signOut() async {
-    await _guard<void>(() => _session.signOut(), 'sign out');
+    // Google's cached account is cleared too, or the next sign-in would
+    // skip the picker and silently reuse the account just signed out of.
+    await _guard<void>(() async {
+      await _google.signOut();
+      await _session.signOut();
+    }, 'sign out');
   }
 
   /// Runs [action] and converts anything it throws into an [AppError].
@@ -52,6 +62,9 @@ class FirebaseAuthRepo implements AuthRepo {
   Future<T> _guard<T>(Future<T> Function() action, String label) async {
     try {
       return await action();
+    } on AppError {
+      // Already mapped further in (the Google strategy does its own).
+      rethrow;
     } on FirebaseAuthException catch (exception) {
       final AppError error = appErrorFromAuthCode(exception.code);
       // The code is safe to log — it is a provider constant, not user text

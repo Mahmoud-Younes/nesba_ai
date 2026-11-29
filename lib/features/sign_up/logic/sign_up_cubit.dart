@@ -83,4 +83,24 @@ class SignUpCubit extends Cubit<SignUpState> {
       emit(state.copyWith(status: SignUpStatus.error, error: error));
     }
   }
+
+  /// Google sign-in from the create-account screen. Google has no separate
+  /// register step — the first authentication creates the account — so
+  /// this is the same call the sign-in screen makes.
+  Future<void> signInWithGoogle() async {
+    if (state.status == SignUpStatus.loading) return;
+    appLog('google signup started');
+    emit(state.copyWith(status: SignUpStatus.loading, error: null));
+    try {
+      final String? uid = await _authRepo.signInWithGoogle();
+      if (uid == null) {
+        emit(state.copyWith(status: SignUpStatus.idle));
+        return;
+      }
+      appLog('google signup success');
+      emit(state.copyWith(status: SignUpStatus.success));
+    } on AppError catch (error) {
+      emit(state.copyWith(status: SignUpStatus.error, error: error));
+    }
+  }
 }

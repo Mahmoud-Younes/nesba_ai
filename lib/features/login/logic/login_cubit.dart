@@ -75,4 +75,30 @@ class LoginCubit extends Cubit<LoginState> {
       emit(state.copyWith(status: LoginStatus.error, error: error));
     }
   }
+
+  /// Google sign-in. A dismissed picker returns the screen to idle with no
+  /// message — the user chose to back out and already knows they did.
+  Future<void> signInWithGoogle() async {
+    if (state.status == LoginStatus.loading) return;
+    appLog('google login started');
+    emit(
+      state.copyWith(
+        status: LoginStatus.loading,
+        emailError: null,
+        passwordError: null,
+        error: null,
+      ),
+    );
+    try {
+      final String? uid = await _authRepo.signInWithGoogle();
+      if (uid == null) {
+        emit(state.copyWith(status: LoginStatus.idle));
+        return;
+      }
+      appLog('google login success');
+      emit(state.copyWith(status: LoginStatus.success));
+    } on AppError catch (error) {
+      emit(state.copyWith(status: LoginStatus.error, error: error));
+    }
+  }
 }

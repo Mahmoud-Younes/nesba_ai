@@ -20,7 +20,7 @@ class PendingAuthRepo implements AuthRepo {
       throw UnimplementedError('auth track');
 
   @override
-  Future<String> signInWithGoogle() => throw UnimplementedError('auth track');
+  Future<String?> signInWithGoogle() => throw UnimplementedError('auth track');
 
   @override
   Future<void> signOut() => throw UnimplementedError('auth track');

@@ -23,7 +23,11 @@ class FakeAuthRepo implements AuthRepo {
       uid = 'test-uid';
 
   @override
-  Future<String> signInWithGoogle() async => uid = 'test-uid';
+  Future<String?> signInWithGoogle() async =>
+      cancelGoogle ? null : (uid = 'test-uid');
+
+  /// Drives the dismissed-picker path without a real Google flow.
+  bool cancelGoogle = false;
 
   @override
   Future<void> signOut() async => uid = null;

@@ -8,6 +8,7 @@ import 'package:nesba_ai/core/firebase/meals_repo.dart';
 import 'package:nesba_ai/core/firebase/pending_repos.dart';
 import 'package:nesba_ai/core/firebase/profile_repo.dart';
 import 'package:nesba_ai/features/auth/data/repos/firebase_auth_repo.dart';
+import 'package:nesba_ai/features/auth/data/repos/google_auth_strategy.dart';
 import 'package:nesba_ai/features/log/data/repos/log_repo.dart';
 import 'package:nesba_ai/features/log/data/repos/mock_log_repo.dart';
 import 'package:nesba_ai/features/log/logic/log_cubit.dart';
@@ -43,7 +44,10 @@ Future<void> _initCore() async {
     )
     // The real repository: auth is wired, so the pending stub would now
     // throw on a path the user can actually reach.
-    ..registerLazySingleton<AuthRepo>(() => FirebaseAuthRepo(sl<AuthSession>()))
+    ..registerLazySingleton<GoogleAuthStrategy>(GoogleAuthStrategy.new)
+    ..registerLazySingleton<AuthRepo>(
+      () => FirebaseAuthRepo(sl<AuthSession>(), sl<GoogleAuthStrategy>()),
+    )
     ..registerLazySingleton<MealsRepo>(PendingMealsRepo.new)
     ..registerLazySingleton<GoalRepo>(PendingGoalRepo.new)
     ..registerLazySingleton<ProfileRepository>(PendingProfileRepo.new);

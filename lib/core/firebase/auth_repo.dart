@@ -6,7 +6,9 @@ abstract interface class AuthRepo {
   /// sign an existing user in, nor sign-in silently create one.
   Future<String> createAccountWithEmail(String email, String password);
 
-  Future<String> signInWithGoogle();
+  /// Returns null when the user dismissed the account picker. Backing out
+  /// of a chooser is not a failure, so it must not reach the user as one.
+  Future<String?> signInWithGoogle();
 
   Future<void> signOut();
 }
