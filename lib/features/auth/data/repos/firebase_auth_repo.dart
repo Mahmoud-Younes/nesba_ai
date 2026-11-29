@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:nesba_ai/core/firebase/app_error.dart';
 import 'package:nesba_ai/core/firebase/auth_repo.dart';
 import 'package:nesba_ai/core/firebase/auth_session.dart';
+import 'package:nesba_ai/core/firebase/goal_cache_key.dart';
 import 'package:nesba_ai/core/firebase/user_document.dart';
 import 'package:nesba_ai/core/helpers/app_logger.dart';
 import 'package:nesba_ai/core/service/shared_pref/pref_keys.dart';
@@ -63,12 +64,28 @@ class FirebaseAuthRepo implements AuthRepo {
 
   @override
   Future<void> signOut() async {
+    // Read the uid first: after the session closes there is no way left
+    // to work out whose cached goal to drop.
+    final String? uid = _session.uid;
     // Google's cached account is cleared too, or the next sign-in would
     // skip the picker and silently reuse the account just signed out of.
     await _guard<void>(() async {
       await _google.signOut();
       await _session.signOut();
     }, 'sign out');
+    await _clearUserScopedState(uid);
+  }
+
+  /// Drops only what belongs to the account that just left.
+  ///
+  /// Theme and language are the device's, not the user's, so they survive
+  /// — signing out must not flip someone's phone back to English. The key
+  /// comes from the shared [goalCacheKey], so what Person 4 reads and what
+  /// this clears cannot drift apart.
+  Future<void> _clearUserScopedState(String? uid) async {
+    if (uid == null) return;
+    await SharedPref().removePreference(goalCacheKey(uid));
+    appLog('cleared user scoped state');
   }
 
   /// Creates the user document on first sign-in and backfills missing

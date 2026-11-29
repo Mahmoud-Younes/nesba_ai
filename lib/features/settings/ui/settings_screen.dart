@@ -3,11 +3,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:nesba_ai/core/app/app_cubit/app_cubit.dart';
 import 'package:nesba_ai/core/common/widgets/text_app.dart';
+import 'package:nesba_ai/core/di/injection_container.dart';
 import 'package:nesba_ai/core/extensions/context_extension.dart';
+import 'package:nesba_ai/core/firebase/auth_repo.dart';
 import 'package:nesba_ai/core/helpers/spacing.dart';
 import 'package:nesba_ai/core/language/lang_keys.dart';
+import 'package:nesba_ai/core/routes/app_routes.dart';
 import 'package:nesba_ai/core/style/fonts/app_type_scale.dart';
 import 'package:nesba_ai/core/style/fonts/font_weight_helper.dart';
+import 'package:nesba_ai/core/style/theme/app_radius.dart';
 import 'package:nesba_ai/core/widgets/nes_app_bar.dart';
 import 'package:nesba_ai/core/widgets/nes_page_header.dart';
 import 'package:nesba_ai/core/widgets/nes_screen_body.dart';
@@ -38,6 +42,51 @@ class SettingsScreen extends StatelessWidget {
               const NesSectionCard(child: GoalCard()),
               verticalSpace(AppSpacing.s16),
               NesSectionCard(child: _aboutSection(context)),
+              verticalSpace(AppSpacing.s16),
+              NesSectionCard(child: _signOutRow(context)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Sign out. Its own card at the foot of the screen: it ends the
+  /// session, so it should not sit a thumb's width from the theme switch.
+  ///
+  /// The repository clears the account's cached goal; theme and language
+  /// are the device's and stay. Routing clears the stack so Back cannot
+  /// return to a signed-out shell.
+  Widget _signOutRow(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () async {
+          final NavigatorState navigator = Navigator.of(context);
+          await sl<AuthRepo>().signOut();
+          await navigator.pushNamedAndRemoveUntil(
+            AppRoutes.login,
+            (Route<dynamic> route) => false,
+          );
+        },
+        borderRadius: BorderRadius.circular(AppRadius.small.r),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.logout, size: 24.r, color: scheme.error),
+              horizontalSpace(AppSpacing.s12),
+              Expanded(
+                child: TextApp(
+                  text: context.translate(LangKeys.signOut),
+                  theme: context.textStyle.copyWith(
+                    fontSize: AppTypeScale.titleMedium.sp,
+                    fontWeight: FontWeightHelper.medium,
+                    color: scheme.error,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
