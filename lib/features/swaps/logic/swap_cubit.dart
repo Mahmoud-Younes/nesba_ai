@@ -46,6 +46,7 @@ class SwapCubit extends Cubit<SwapState> {
   final String mealType;
 
   bool _hasLoaded = false;
+  int? _lastAppliedIndex;
   List<RawAlternative> _latestRaw = const <RawAlternative>[];
   UserProfile _latestProfile = const UserProfile();
   GoalValue _latestGoal = const GoalValue();
@@ -185,6 +186,7 @@ class SwapCubit extends Cubit<SwapState> {
   }
 
   Future<void> applySwap(int index) async {
+    _lastAppliedIndex = index;
     final MealsRepo? repo = mealsRepo;
     if (repo == null || index < 0 || index >= state.swaps.length) return;
     final SwapPair pair = state.swaps[index];
@@ -209,6 +211,15 @@ class SwapCubit extends Cubit<SwapState> {
         ),
       );
     }
+  }
+
+  Future<void> retryLastAction() async {
+    if (state.errorKind == SwapErrorKind.applyFailed &&
+        _lastAppliedIndex != null) {
+      await applySwap(_lastAppliedIndex!);
+      return;
+    }
+    await load();
   }
 
   void toggleBookmark(String pairId) {
