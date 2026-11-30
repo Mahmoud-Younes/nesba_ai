@@ -22,17 +22,17 @@ part 'swap_state.dart';
 /// alternatives, user restrictions, daily goal, or today's meals change.
 class SwapCubit extends Cubit<SwapState> {
   SwapCubit(
-      this._repo, {
-        this.mealsRepo,
-        this.profileRepo,
-        this.goalRepo,
-        SwapConstraints? constraints,
-        this.mealId,
-        this.mealDescription = '',
-        this.loggedMealKcal = 0,
-        this.mealType = 'lunch',
-      }) : _constraints = constraints ?? _defaultSwapConstraints,
-        super(const SwapState());
+    this._repo, {
+    this.mealsRepo,
+    this.profileRepo,
+    this.goalRepo,
+    SwapConstraints? constraints,
+    this.mealId,
+    this.mealDescription = '',
+    this.loggedMealKcal = 0,
+    this.mealType = 'lunch',
+  }) : _constraints = constraints ?? _defaultSwapConstraints,
+       super(const SwapState());
 
   final SwapRepo _repo;
   final MealsRepo? mealsRepo;
@@ -81,47 +81,47 @@ class SwapCubit extends Cubit<SwapState> {
     await _cancelSubscriptions();
 
     _profileSub = profileRepo?.watch().listen(
-          (UserProfile profile) {
+      (UserProfile profile) {
         _latestProfile = profile;
         _recomputeDisplay();
       },
-      onError: (Object error) => AppLogger.error('profile stream failed', error),
+      onError: (Object error) =>
+          AppLogger.error('profile stream failed', error),
     );
 
-    _goalSub = goalRepo?.watchGoal().listen(
-          (GoalValue goal) {
-        _latestGoal = goal;
-        _recomputeDisplay();
-      },
-      onError: (Object error) => AppLogger.error('goal stream failed', error),
-    );
+    _goalSub = goalRepo?.watchGoal().listen((GoalValue goal) {
+      _latestGoal = goal;
+      _recomputeDisplay();
+    }, onError: (Object error) => AppLogger.error('goal stream failed', error));
 
     _mealsSub = mealsRepo?.watchTodayMeals().listen(
-          (List<MealRow> meals) {
+      (List<MealRow> meals) {
         _todayMeals = meals;
         _recomputeDisplay();
       },
       onError: (Object error) => AppLogger.error('meals stream failed', error),
     );
 
-    _alternativesSub = _repo.watchAlternatives(targetId).listen(
+    _alternativesSub = _repo
+        .watchAlternatives(targetId)
+        .listen(
           (List<RawAlternative> raw) {
-        _hasLoaded = true;
-        _latestRaw = raw;
-        appLog('raw alternatives loaded: ${raw.length}');
-        _recomputeDisplay();
-      },
-      onError: (Object error) {
-        AppLogger.error('swaps load failed', error);
-        emit(
-          state.copyWith(
-            isLoading: false,
-            errorKind: SwapErrorKind.loadFailed,
-            errorMsg: 'swap_failure',
-          ),
+            _hasLoaded = true;
+            _latestRaw = raw;
+            appLog('raw alternatives loaded: ${raw.length}');
+            _recomputeDisplay();
+          },
+          onError: (Object error) {
+            AppLogger.error('swaps load failed', error);
+            emit(
+              state.copyWith(
+                isLoading: false,
+                errorKind: SwapErrorKind.loadFailed,
+                errorMsg: 'swap_failure',
+              ),
+            );
+          },
         );
-      },
-    );
   }
 
   void _recomputeDisplay() {
@@ -129,7 +129,7 @@ class SwapCubit extends Cubit<SwapState> {
 
     final int consumedToday = _todayMeals.fold<int>(
       0,
-          (int sum, MealRow row) => sum + row.kcal,
+      (int sum, MealRow row) => sum + row.kcal,
     );
     final int goalKcal = _latestGoal.kcal ?? 0;
     final int remainingCalories = goalKcal - consumedToday;
@@ -180,7 +180,8 @@ class SwapCubit extends Cubit<SwapState> {
           'alt_kcal': filtered[i].kcal,
           'alt_protein': filtered[i].protein,
           'savings': loggedMealKcal - filtered[i].kcal,
-          'hasFit': _latestGoal.isUnset || filtered[i].kcal <= remainingCalories,
+          'hasFit':
+              _latestGoal.isUnset || filtered[i].kcal <= remainingCalories,
         },
     ];
   }
@@ -256,7 +257,7 @@ List<RawAlternative> _defaultSwapConstraints({
   required int remainingCalories,
 }) {
   final List<({int index, RawAlternative item})> indexed =
-  <({int index, RawAlternative item})>[];
+      <({int index, RawAlternative item})>[];
   for (int i = 0; i < candidates.length; i++) {
     final RawAlternative item = candidates[i];
     final bool hasRestricted = item.contains.any(selectedCategories.contains);

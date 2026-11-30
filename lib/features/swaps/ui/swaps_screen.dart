@@ -77,8 +77,8 @@ class SwapsScreen extends StatelessWidget {
               onCta: onGoToLog,
               allFilteredOut: state.allFilteredOut,
               onEditRestrictions:
-              onEditRestrictions ??
-                      () => context.pushName(AppRoutes.settings),
+                  onEditRestrictions ??
+                  () => context.pushName(AppRoutes.settings),
             )
           else ...<Widget>[
             if (mealContextDescription == null) ...<Widget>[
@@ -100,8 +100,8 @@ class SwapsScreen extends StatelessWidget {
 
   Widget _fadeIn(BuildContext context, int duration, Widget child) =>
       MediaQuery.disableAnimationsOf(context)
-          ? child
-          : CustomFadeInUp(duration: duration, child: child);
+      ? child
+      : CustomFadeInUp(duration: duration, child: child);
 
   Widget _skeleton(BuildContext context) {
     return NesScreenBody(
@@ -122,8 +122,8 @@ class SwapsScreen extends StatelessWidget {
       body: context.translate(LangKeys.errServerBody),
       actions: <(String, VoidCallback)>[
         (
-        context.translate(LangKeys.swapRetry),
-            () => context.read<SwapCubit>().load(),
+          context.translate(LangKeys.swapRetry),
+          () => context.read<SwapCubit>().load(),
         ),
       ],
     );
