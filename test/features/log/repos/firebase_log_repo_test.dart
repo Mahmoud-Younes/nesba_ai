@@ -11,7 +11,9 @@ import 'package:nesba_ai/core/firebase/goal_value.dart';
 import 'package:nesba_ai/core/firebase/meal_alternatives.dart';
 import 'package:nesba_ai/core/firebase/meal_row.dart';
 import 'package:nesba_ai/core/firebase/meals_repo.dart';
+import 'package:nesba_ai/core/firebase/profile_repo.dart';
 import 'package:nesba_ai/core/firebase/restriction_category.dart';
+import 'package:nesba_ai/core/firebase/user_profile.dart';
 import 'package:nesba_ai/features/log/data/ai/gemini_meal_analyzer.dart';
 import 'package:nesba_ai/features/log/data/models/analysis_result.dart';
 import 'package:nesba_ai/features/log/data/models/meal_item.dart';
@@ -119,6 +121,29 @@ class _GoalRepo implements GoalRepo {
   Future<void> writeGoal(GoalValue goal) async => throw UnimplementedError();
 }
 
+class _ProfileRepo implements ProfileRepository {
+  UserProfile? profile;
+  Object? readError;
+  int reads = 0;
+  int watches = 0;
+
+  @override
+  Future<UserProfile?> read() async {
+    reads++;
+    if (readError case final Object error) throw error;
+    return profile;
+  }
+
+  @override
+  Stream<UserProfile> watch() {
+    watches++;
+    final UserProfile? current = profile;
+    return current == null
+        ? const Stream<UserProfile>.empty()
+        : Stream<UserProfile>.value(current);
+  }
+}
+
 const AnalysisResult _result = AnalysisResult(
   descriptionEcho: 'دجاج وأرز',
   kcal: 520,
@@ -170,6 +195,7 @@ const String _analysisJson = '''
 void main() {
   late _MealsRepo mealsRepo;
   late _GoalRepo goalRepo;
+  late _ProfileRepo profileRepo;
   late _FirebaseAuthDouble firebaseAuth;
   late FirebaseLogRepo repo;
   late _FixedGenerator generator;
@@ -177,12 +203,21 @@ void main() {
   setUp(() {
     mealsRepo = _MealsRepo();
     goalRepo = _GoalRepo();
+    profileRepo = _ProfileRepo()
+      ..profile = const UserProfile(
+        restrictions: <RestrictionCategory>[
+          RestrictionCategory.gluten,
+          RestrictionCategory.dairy,
+        ],
+        preferenceText: 'prefer mild flavors',
+      );
     firebaseAuth = _FirebaseAuthDouble('user-1');
     generator = _FixedGenerator(_analysisJson);
     repo = FirebaseLogRepo(
       authSession: AuthSession(firebaseAuth),
       mealsRepo: mealsRepo,
       goalRepo: goalRepo,
+      profileRepository: profileRepo,
       analyzer: GeminiMealAnalyzer(
         generator: generator,
         languageCode: () => 'ar',
@@ -308,6 +343,11 @@ void main() {
     expect(result.alternatives, hasLength(3));
     expect(generator.calls, 1);
     expect(generator.prompt, contains('Arabic'));
+    expect(generator.prompt, contains('gluten, dairy'));
+    expect(generator.prompt, contains('prefer mild flavors'));
+    expect(generator.prompt, contains('unverified'));
+    expect(profileRepo.reads, 1);
+    expect(profileRepo.watches, 0);
     expect(firebaseAuth.currentUserReads, 1);
 
     firebaseAuth.uid = null;
@@ -316,6 +356,28 @@ void main() {
       throwsA(AppError.invalidCredentials),
     );
     expect(firebaseAuth.currentUserReads, 2);
+  });
+
+  test(
+    'a missing profile contributes empty restriction and preference context',
+    () async {
+      profileRepo.profile = null;
+
+      await repo.analyzeMeal('meal');
+
+      expect(generator.prompt, contains('categories are: none'));
+      expect(generator.prompt, contains('preference is: None.'));
+      expect(profileRepo.reads, 1);
+    },
+  );
+
+  test('maps profile read failures safely before calling Gemini', () async {
+    profileRepo.readError = StateError('private profile detail');
+
+    await expectLater(repo.analyzeMeal('meal'), throwsA(AppError.unknown));
+
+    expect(generator.calls, 0);
+    expect(profileRepo.reads, 1);
   });
 
   test('maps repository failures to safe shared errors', () async {

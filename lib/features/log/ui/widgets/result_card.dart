@@ -32,6 +32,7 @@ class ResultCard extends StatelessWidget {
     this.isTimeout = false,
     this.isSaving = false,
     this.showDisclaimer = false,
+    this.preferenceText = '',
     this.onReanalyze,
     this.onKeep,
     this.kcalUnitText,
@@ -47,6 +48,7 @@ class ResultCard extends StatelessWidget {
 
   /// Rendered once below the card (deck §2.8 — first result only).
   final bool showDisclaimer;
+  final String preferenceText;
 
   final VoidCallback onToggleExpand;
   final VoidCallback onSaveMeal;
@@ -299,7 +301,8 @@ class ResultCard extends StatelessWidget {
           ),
         ),
         verticalSpace(AppSpacing.s4),
-        for (final (int index, MealItem item) in result.items.indexed) ...<Widget>[
+        for (final (int index, MealItem item)
+            in result.items.indexed) ...<Widget>[
           ItemRow(
             name: item.name,
             amountText: _amountText(context, item),
@@ -393,10 +396,7 @@ class ResultCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         if (isStale) ...<Widget>[
-          StaleGuardNotice(
-            onReanalyze: onReanalyze,
-            onKeep: onKeep,
-          ),
+          StaleGuardNotice(onReanalyze: onReanalyze, onKeep: onKeep),
           verticalSpace(AppSpacing.s12),
         ],
         // TODO(copy): err_timeout_actions is one combined «إعادة المحاولة /
@@ -451,6 +451,35 @@ class ResultCard extends StatelessWidget {
           TextApp(
             text: context.translate(LangKeys.disclaimerInline),
             textAlign: TextAlign.start,
+            theme: context.textStyle.copyWith(
+              fontSize: 12.sp,
+              fontWeight: FontWeightHelper.regular,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+        if (preferenceText.trim().isNotEmpty) ...<Widget>[
+          verticalSpace(AppSpacing.s8),
+          TextApp(
+            text: context.translate(LangKeys.restrictionPreference),
+            theme: context.textStyle.copyWith(
+              fontSize: 12.sp,
+              fontWeight: FontWeightHelper.semiBold,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          verticalSpace(AppSpacing.s4),
+          TextApp(
+            text: preferenceText,
+            theme: context.textStyle.copyWith(
+              fontSize: 12.sp,
+              fontWeight: FontWeightHelper.regular,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          verticalSpace(AppSpacing.s4),
+          TextApp(
+            text: context.translate(LangKeys.restrictionUnchecked),
             theme: context.textStyle.copyWith(
               fontSize: 12.sp,
               fontWeight: FontWeightHelper.regular,

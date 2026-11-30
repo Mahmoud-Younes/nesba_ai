@@ -12,6 +12,7 @@ import 'package:nesba_ai/core/firebase/firestore_schema.dart';
 import 'package:nesba_ai/core/firebase/goal_repo.dart';
 import 'package:nesba_ai/core/firebase/meal_row.dart';
 import 'package:nesba_ai/core/firebase/meals_repo.dart';
+import 'package:nesba_ai/core/firebase/profile_repo.dart';
 import 'package:nesba_ai/features/log/data/models/analysis_result.dart';
 import 'package:nesba_ai/features/log/data/ai/gemini_meal_analyzer.dart';
 import 'package:nesba_ai/features/log/data/repos/log_repo.dart';
@@ -22,6 +23,7 @@ class FirebaseLogRepo implements LogRepo {
     required AuthSession authSession,
     required MealsRepo mealsRepo,
     required GoalRepo goalRepo,
+    required ProfileRepository profileRepository,
     GeminiMealAnalyzer? analyzer,
     String Function()? generateMealId,
     DateTime Function()? now,
@@ -29,6 +31,7 @@ class FirebaseLogRepo implements LogRepo {
     authSession,
     mealsRepo,
     goalRepo,
+    profileRepository,
     analyzer,
     generateMealId: generateMealId,
     now: now,
@@ -38,6 +41,7 @@ class FirebaseLogRepo implements LogRepo {
     this._authSession,
     this._mealsRepo,
     this._goalRepo,
+    this._profileRepository,
     this._analyzer, {
     String Function()? generateMealId,
     DateTime Function()? now,
@@ -47,6 +51,7 @@ class FirebaseLogRepo implements LogRepo {
   final AuthSession _authSession;
   final MealsRepo _mealsRepo;
   final GoalRepo _goalRepo;
+  final ProfileRepository _profileRepository;
   final GeminiMealAnalyzer? _analyzer;
   final String Function() _generateMealId;
   final DateTime Function() _now;
@@ -55,7 +60,12 @@ class FirebaseLogRepo implements LogRepo {
   Future<AnalysisResult> analyzeMeal(String description) async {
     _requireSignedInUser();
     try {
-      return await (_analyzer ?? GeminiMealAnalyzer()).analyze(description);
+      final profile = await _profileRepository.read();
+      return await (_analyzer ?? GeminiMealAnalyzer()).analyze(
+        description,
+        restrictions: profile?.restrictions ?? const [],
+        preferenceText: profile?.preferenceText ?? '',
+      );
     } on Object catch (error) {
       throw _asAppError(error);
     }

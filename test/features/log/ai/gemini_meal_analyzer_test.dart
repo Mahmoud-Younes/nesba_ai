@@ -34,10 +34,19 @@ void main() {
         languageCode: () => 'ar',
       );
 
-      final result = await analyzer.analyze('meal description');
+      final result = await analyzer.analyze(
+        'meal description',
+        restrictions: <RestrictionCategory>[
+          RestrictionCategory.dairy,
+          RestrictionCategory.gluten,
+        ],
+        preferenceText: 'prefer mild flavors',
+      );
 
       expect(generator.calls, 1);
       expect(generator.prompt, contains('Arabic'));
+      expect(generator.prompt, contains('dairy, gluten'));
+      expect(generator.prompt, contains('prefer mild flavors'));
       expect(result.descriptionEcho, 'meal description');
       expect(result.alternatives.map((item) => item.name), <String>[
         'One',
