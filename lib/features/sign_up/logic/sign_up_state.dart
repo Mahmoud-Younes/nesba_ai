@@ -15,5 +15,8 @@ abstract class SignUpState with _$SignUpState {
     String? emailError,
     String? passwordError,
     String? confirmPasswordError,
+    // The mapped provider failure. The cubit holds no BuildContext, so it
+    // carries the typed error and the screen resolves `copyKey` to text.
+    AppError? error,
   }) = _SignUpState;
 }
