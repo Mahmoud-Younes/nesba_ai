@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:nesba_ai/core/common/widgets/text_app.dart';
 import 'package:nesba_ai/core/di/injection_container.dart';
 import 'package:nesba_ai/core/extensions/context_extension.dart';
+import 'package:nesba_ai/core/firebase/app_error.dart';
 import 'package:nesba_ai/core/language/lang_keys.dart';
 import 'package:nesba_ai/core/routes/app_routes.dart';
 import 'package:nesba_ai/core/style/fonts/app_type_scale.dart';
@@ -60,12 +61,16 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     if (state.status == LoginStatus.error) {
-      _showInvalidSnackBar(context);
+      _showFailureSnackBar(context, state.error);
     }
   }
 
-  // Invalid-credentials toast — simple errorContainer snackbar, no undo.
-  void _showInvalidSnackBar(BuildContext context) {
+  // Failure toast — errorContainer snackbar, no undo.
+  //
+  // The message comes from the mapped AppError's approved copy key, so a
+  // network drop and a wrong password no longer read the same. The field
+  // contents are untouched: the user retries without retyping.
+  void _showFailureSnackBar(BuildContext context, AppError? error) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -74,30 +79,12 @@ class _LoginScreenState extends State<LoginScreen> {
           backgroundColor: scheme.errorContainer,
           duration: const Duration(seconds: 4),
           content: TextApp(
-            text: context.translate(LangKeys.loginErrorInvalid),
+            text: context.translate(
+              (error ?? AppError.invalidCredentials).copyKey,
+            ),
             theme: context.textStyle.copyWith(
               fontSize: AppTypeScale.bodyMedium.sp,
               color: scheme.onErrorContainer,
-            ),
-          ),
-        ),
-      );
-  }
-
-  // The Google button is drawn but its provider lands with the auth track;
-  // saying so beats a control that silently does nothing when tapped.
-  void _showGooglePendingSnackBar(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          duration: const Duration(seconds: 3),
-          content: TextApp(
-            text: context.translate(LangKeys.authGooglePending),
-            theme: context.textStyle.copyWith(
-              fontSize: AppTypeScale.bodyMedium.sp,
-              color: scheme.onInverseSurface,
             ),
           ),
         ),
@@ -113,7 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
         invalidEmailText: context.translate(LangKeys.validationEmail),
         shortPasswordText: context.translate(LangKeys.validationPasswordShort),
       ),
-      onGoogleSignIn: () => _showGooglePendingSnackBar(context),
+      onGoogleSignIn: cubit.signInWithGoogle,
       fields: LoginFields(
         emailController: _emailController,
         passwordController: _passwordController,

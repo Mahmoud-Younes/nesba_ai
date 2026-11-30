@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:nesba_ai/core/common/animations/animate_do.dart';
 import 'package:nesba_ai/core/common/widgets/text_app.dart';
+import 'package:nesba_ai/core/di/injection_container.dart';
 import 'package:nesba_ai/core/extensions/context_extension.dart';
+import 'package:nesba_ai/core/firebase/auth_session.dart';
 import 'package:nesba_ai/core/helpers/spacing.dart';
 import 'package:nesba_ai/core/language/lang_keys.dart';
 import 'package:nesba_ai/core/routes/app_routes.dart';
@@ -36,11 +38,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   bool get _isLast => _current == _pageCount - 1;
 
-  // Marks first-run done, then lands on login (the flow is linear).
+  /// Advances one page, matching what a swipe would do so the two ways
+  /// through the carousel cannot disagree. On the last page there is
+  /// nowhere further to go, so it finishes instead.
+  Future<void> _next() async {
+    if (_isLast) return _finishOnboarding();
+    await _controller.nextPage(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  /// Marks first-run done, then lands where the session says it should.
+  ///
+  /// Not always login: someone who is already signed in and reinstalls,
+  /// or clears the flag, would otherwise be sent to a sign-in screen for
+  /// an account they are already in.
   Future<void> _finishOnboarding() async {
     await SharedPref().setBoolean(PrefKeys.onboardingDone, true);
     if (!mounted) return;
-    context.pushReplacementNamed(AppRoutes.login);
+    final bool signedIn = sl<AuthSession>().uid != null;
+    context.pushReplacementNamed(signedIn ? AppRoutes.home : AppRoutes.login);
   }
 
   // Skips the entrance when the OS asks for reduced motion.
@@ -157,41 +177,41 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  // Skip shows only off the last page; both actions land on login.
+  /// Skip beside a primary button that advances.
+  ///
+  /// Skip stays on every page, including the last: leaving should not
+  /// become harder the further in you are. The primary button reads
+  /// "Next" while there is a page to go to and "Get started" on the
+  /// last, so its label always matches what pressing it does.
   Widget _actions(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Duration duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 250);
     return Row(
       children: [
-        AnimatedSwitcher(
-          duration: duration,
-          child: _isLast
-              ? const SizedBox.shrink(key: ValueKey<String>('onboard-no-skip'))
-              : TextButton(
-                  key: const ValueKey<String>('onboard-skip'),
-                  onPressed: _finishOnboarding,
-                  style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
-                  child: TextApp(
-                    text: context.translate(LangKeys.onboardSkip),
-                    theme: context.textStyle.copyWith(
-                      fontSize: AppTypeScale.labelLarge.sp,
-                      fontWeight: FontWeightHelper.semiBold,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
+        TextButton(
+          key: const ValueKey<String>('onboard-skip'),
+          onPressed: _finishOnboarding,
+          style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+          child: TextApp(
+            text: context.translate(LangKeys.onboardSkip),
+            theme: context.textStyle.copyWith(
+              fontSize: AppTypeScale.labelLarge.sp,
+              fontWeight: FontWeightHelper.semiBold,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
         ),
         horizontalSpace(AppSpacing.s12),
         Expanded(
           // Intrinsic height with the theme's 48dp floor — no tight box
           // clipping at 200% text scale (states §5.2).
           child: FilledButton(
-            onPressed: _finishOnboarding,
+            key: const ValueKey<String>('onboard-next'),
+            onPressed: _next,
             style: FilledButton.styleFrom(shape: const StadiumBorder()),
             child: TextApp(
-              text: context.translate(LangKeys.onboardCta),
+              text: context.translate(
+                _isLast ? LangKeys.onboardCta : LangKeys.onboardNext,
+              ),
               theme: context.textStyle.copyWith(
                 fontSize: AppTypeScale.labelLarge.sp,
                 fontWeight: FontWeightHelper.semiBold,

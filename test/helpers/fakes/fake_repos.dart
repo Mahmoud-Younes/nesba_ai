@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:nesba_ai/core/firebase/app_error.dart';
 import 'package:nesba_ai/core/firebase/auth_repo.dart';
 import 'package:nesba_ai/core/firebase/goal_repo.dart';
 import 'package:nesba_ai/core/firebase/goal_value.dart';
@@ -14,12 +15,35 @@ import 'package:nesba_ai/core/firebase/user_profile.dart';
 class FakeAuthRepo implements AuthRepo {
   String? uid;
 
-  @override
-  Future<String> signInWithEmail(String email, String password) async =>
-      uid = 'test-uid';
+  /// Thrown by every method when set, so a provider failure can be
+  /// driven without a Firebase project.
+  AppError? failWith;
+
+  void _maybeFail() {
+    final AppError? error = failWith;
+    if (error != null) throw error;
+  }
 
   @override
-  Future<String> signInWithGoogle() async => uid = 'test-uid';
+  Future<String> signInWithEmail(String email, String password) async {
+    _maybeFail();
+    return uid = 'test-uid';
+  }
+
+  @override
+  Future<String> createAccountWithEmail(String email, String password) async {
+    _maybeFail();
+    return uid = 'test-uid';
+  }
+
+  @override
+  Future<String?> signInWithGoogle() async {
+    _maybeFail();
+    return cancelGoogle ? null : (uid = 'test-uid');
+  }
+
+  /// Drives the dismissed-picker path without a real Google flow.
+  bool cancelGoogle = false;
 
   @override
   Future<void> signOut() async => uid = null;
