@@ -57,15 +57,29 @@ class GoogleAuthStrategy {
     _initialized = true;
   }
 
-  Never? _mapException(GoogleSignInException exception) {
+  AuthCredential? _mapException(GoogleSignInException exception) {
     switch (exception.code) {
       case GoogleSignInExceptionCode.canceled:
-      case GoogleSignInExceptionCode.interrupted:
-      case GoogleSignInExceptionCode.uiUnavailable:
-        // The user backed out, or the sheet never came up. Either way they
-        // chose nothing, so there is nothing to tell them.
+        // The only genuine dismissal: the sheet appeared and the user
+        // backed out of it. They know what they did, so say nothing.
         appLog('google sign in dismissed');
         return null;
+      case GoogleSignInExceptionCode.interrupted:
+      case GoogleSignInExceptionCode.uiUnavailable:
+        // The sheet never appeared, or was torn down mid-flow. On Android
+        // this is what Credential Manager reports when the device has no
+        // Google account or Play Services is missing or stale.
+        //
+        // These used to return null alongside canceled, which made the
+        // cubit treat them as a dismissal: the button was pressed and
+        // absolutely nothing happened, with no message and no log the
+        // user could see. A failure the user did not cause has to be
+        // visible, or the control reads as broken.
+        appLog(
+          'google sign in unavailable: ${exception.code.name}',
+          level: AppLogLevel.error,
+        );
+        throw AppError.unknown;
       case GoogleSignInExceptionCode.clientConfigurationError:
       case GoogleSignInExceptionCode.providerConfigurationError:
         // Wrong or missing SHA-1, or no web client. Nothing the user can

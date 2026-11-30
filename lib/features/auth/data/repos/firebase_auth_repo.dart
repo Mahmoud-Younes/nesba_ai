@@ -29,6 +29,11 @@ class FirebaseAuthRepo implements AuthRepo {
   static const String _passwordProvider = 'password';
   static const String _googleProvider = 'google.com';
 
+  /// How long a sign-in will wait on the user document before going
+  /// ahead without it. Bounded so authentication never hangs behind a
+  /// Firestore round trip.
+  static const Duration _documentTimeout = Duration(seconds: 6);
+
   @override
   Future<String> signInWithEmail(String email, String password) {
     return _guard(() async {
@@ -102,7 +107,13 @@ class FirebaseAuthRepo implements AuthRepo {
         locale: SharedPref().getString(PrefKeys.language) ?? 'en',
         email: _session.email,
         displayName: _session.displayName,
-      );
+      ).timeout(_documentTimeout);
+    } on TimeoutException {
+      // Firestore can sit on a request for a long time when the network
+      // is unreachable or App Check is rejecting it. The account already
+      // exists, so the user must not be held on a spinner waiting for a
+      // document that the next sign-in will create anyway.
+      appLog('user document timed out', level: AppLogLevel.warning);
     } catch (_) {
       appLog('user document not ensured', level: AppLogLevel.warning);
     }
