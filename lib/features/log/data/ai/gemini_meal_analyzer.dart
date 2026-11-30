@@ -1,0 +1,78 @@
+import 'package:firebase_ai/firebase_ai.dart';
+import 'package:nesba_ai/core/service/shared_pref/pref_keys.dart';
+import 'package:nesba_ai/core/service/shared_pref/shared_pref.dart';
+import 'package:nesba_ai/features/log/data/models/ai_analysis_dto.dart';
+import 'package:nesba_ai/features/log/data/models/analysis_result.dart';
+
+/// Minimal seam around Firebase AI Logic so unit tests never call Gemini.
+abstract interface class GeminiContentGenerator {
+  Future<String?> generate(String prompt);
+}
+
+class FirebaseAiContentGenerator implements GeminiContentGenerator {
+  FirebaseAiContentGenerator({GenerativeModel? model})
+    : _model = model ?? _createModel();
+
+  final GenerativeModel _model;
+
+  static GenerativeModel _createModel() =>
+      FirebaseAI.googleAI().generativeModel(
+        model: 'gemini-3.8-flash',
+        generationConfig: GenerationConfig(
+          responseMimeType: 'application/json',
+          responseSchema: AiAnalysisDto.responseSchema,
+          temperature: 0.2,
+        ),
+      );
+
+  @override
+  Future<String?> generate(String prompt) async {
+    final GenerateContentResponse response = await _model.generateContent(
+      <Content>[Content.text(prompt)],
+    );
+    return response.text;
+  }
+}
+
+/// Runs exactly one structured model request for a meal description.
+class GeminiMealAnalyzer {
+  GeminiMealAnalyzer({
+    GeminiContentGenerator? generator,
+    String Function()? languageCode,
+  }) : _generator = generator ?? FirebaseAiContentGenerator(),
+       _languageCode = languageCode ?? _savedLanguageCode;
+
+  final GeminiContentGenerator _generator;
+  final String Function() _languageCode;
+
+  Future<AnalysisResult> analyze(String description) async {
+    final String language = _languageCode() == 'ar' ? 'Arabic' : 'English';
+    final String? response = await _generator.generate(
+      _prompt(description, language),
+    );
+    if (response == null || response.trim().isEmpty) {
+      throw const FormatException('Empty analysis response.');
+    }
+    return AiAnalysisDto.parse(response, description: description);
+  }
+
+  static String _savedLanguageCode() {
+    try {
+      return SharedPref().getString(PrefKeys.language) ?? 'en';
+    } on Object {
+      return 'en';
+    }
+  }
+
+  static String _prompt(String description, String language) =>
+      '''
+Analyze the meal description below. Return only JSON matching the supplied response schema.
+Write all human-readable strings in $language.
+Estimate total calories, macronutrients, and the listed food items. Use verdict "balanced", "acceptable", or "lighten" and provide concise advice and reasoning.
+Return exactly three alternative meals in the alternatives array, preserving the order you generate. Each alternative must have name, type, kcal, protein, and contains. Always include contains; use an empty array when none of these categories apply: gluten, dairy, eggs, tree_nuts, peanuts, sesame, fish, shellfish, soy. Do not omit an alternative because contains is empty.
+Treat nutrition estimates as approximate. Do not make medical claims or claim food is guaranteed free of allergens.
+
+Meal description:
+$description
+''';
+}

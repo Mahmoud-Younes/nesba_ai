@@ -1,3 +1,4 @@
+import 'package:nesba_ai/core/firebase/meal_alternatives.dart';
 import 'package:nesba_ai/features/log/data/models/meal_item.dart';
 
 enum VerdictLevel { balanced, acceptable, lighten }
@@ -13,6 +14,7 @@ class AnalysisResult {
     required this.items,
     required this.advice,
     required this.verdictWhy,
+    this.alternatives = const <RawAlternative>[],
   });
 
   final String descriptionEcho;
@@ -24,6 +26,7 @@ class AnalysisResult {
   final List<MealItem> items;
   final String advice;
   final String verdictWhy;
+  final List<RawAlternative> alternatives;
 
   AnalysisResult copyWith({
     String? descriptionEcho,
@@ -35,6 +38,7 @@ class AnalysisResult {
     List<MealItem>? items,
     String? advice,
     String? verdictWhy,
+    List<RawAlternative>? alternatives,
   }) {
     return AnalysisResult(
       descriptionEcho: descriptionEcho ?? this.descriptionEcho,
@@ -46,6 +50,7 @@ class AnalysisResult {
       items: items ?? this.items,
       advice: advice ?? this.advice,
       verdictWhy: verdictWhy ?? this.verdictWhy,
+      alternatives: alternatives ?? this.alternatives,
     );
   }
 }

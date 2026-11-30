@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_ai/firebase_ai.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nesba_ai/core/firebase/app_error.dart';
 import 'package:nesba_ai/core/firebase/auth_session.dart';
@@ -10,6 +11,8 @@ import 'package:nesba_ai/core/firebase/goal_value.dart';
 import 'package:nesba_ai/core/firebase/meal_alternatives.dart';
 import 'package:nesba_ai/core/firebase/meal_row.dart';
 import 'package:nesba_ai/core/firebase/meals_repo.dart';
+import 'package:nesba_ai/core/firebase/restriction_category.dart';
+import 'package:nesba_ai/features/log/data/ai/gemini_meal_analyzer.dart';
 import 'package:nesba_ai/features/log/data/models/analysis_result.dart';
 import 'package:nesba_ai/features/log/data/models/meal_item.dart';
 import 'package:nesba_ai/features/log/data/repos/firebase_log_repo.dart';
@@ -46,7 +49,10 @@ class _MealsRepo implements MealsRepo {
   MealRow? writtenMeal;
   String? returnedId;
   String? undoneId;
+  String? alternativesMealId;
+  List<RawAlternative>? savedAlternatives;
   Object? saveError;
+  Object? alternativesError;
   Object? undoError;
   final List<String> calls = <String>[];
 
@@ -88,7 +94,12 @@ class _MealsRepo implements MealsRepo {
   Future<void> saveAlternatives(
     String mealId,
     List<RawAlternative> alternatives,
-  ) async => throw UnimplementedError();
+  ) async {
+    calls.add('saveAlternatives');
+    if (alternativesError case final Object error) throw error;
+    alternativesMealId = mealId;
+    savedAlternatives = alternatives;
+  }
 }
 
 class _GoalRepo implements GoalRepo {
@@ -118,29 +129,72 @@ const AnalysisResult _result = AnalysisResult(
   items: <MealItem>[],
   advice: '',
   verdictWhy: '',
+  alternatives: <RawAlternative>[
+    RawAlternative(name: 'First', type: 'lunch', kcal: 400, contains: []),
+    RawAlternative(
+      name: 'Second',
+      type: 'snack',
+      kcal: 200,
+      contains: <RestrictionCategory>[RestrictionCategory.dairy],
+    ),
+    RawAlternative(
+      name: 'Third',
+      type: 'dinner',
+      kcal: 500,
+      contains: <RestrictionCategory>[RestrictionCategory.soy],
+    ),
+  ],
 );
+
+class _FixedGenerator implements GeminiContentGenerator {
+  _FixedGenerator(this.response);
+
+  String response;
+  Object? error;
+  int calls = 0;
+  String? prompt;
+
+  @override
+  Future<String?> generate(String value) async {
+    calls++;
+    prompt = value;
+    if (error case final Object failure) throw failure;
+    return response;
+  }
+}
+
+const String _analysisJson = '''
+{"kcal":520,"verdict":"acceptable","proteinGrams":32,"carbsGrams":60,"fatGrams":12,"items":[],"advice":"","verdictWhy":"","alternatives":[{"name":"First","type":"lunch","kcal":400,"protein":20,"contains":[]},{"name":"Second","type":"snack","kcal":200,"protein":0,"contains":["dairy"]},{"name":"Third","type":"dinner","kcal":500,"protein":0,"contains":["soy"]}]}
+''';
 
 void main() {
   late _MealsRepo mealsRepo;
   late _GoalRepo goalRepo;
   late _FirebaseAuthDouble firebaseAuth;
   late FirebaseLogRepo repo;
+  late _FixedGenerator generator;
 
   setUp(() {
     mealsRepo = _MealsRepo();
     goalRepo = _GoalRepo();
     firebaseAuth = _FirebaseAuthDouble('user-1');
+    generator = _FixedGenerator(_analysisJson);
     repo = FirebaseLogRepo(
       authSession: AuthSession(firebaseAuth),
       mealsRepo: mealsRepo,
       goalRepo: goalRepo,
+      analyzer: GeminiMealAnalyzer(
+        generator: generator,
+        languageCode: () => 'ar',
+      ),
       generateMealId: () => 'generated-meal-id',
       now: () => DateTime(2026, 11, 29, 12, 30),
     );
   });
 
   test('reads and maps today meals through the shared mapper', () async {
-    final DateTime loggedAt = DateTime(2026, 11, 29, 8, 15);
+    final DateTime now = DateTime.now();
+    final DateTime loggedAt = DateTime(now.year, now.month, now.day, 8, 15);
     mealsRepo.rows = <MealRow>[
       MealRow(
         id: 'meal-1',
@@ -181,8 +235,35 @@ void main() {
     expect(mealsRepo.writtenMeal?.timeText, '12:30');
     expect(mealsRepo.writtenMeal?.sync, FirestoreSchema.syncPending);
     expect(mealsRepo.writtenMeal?.type, 'breakfast');
+    expect(mealsRepo.alternativesMealId, id);
+    expect(mealsRepo.savedAlternatives, _result.alternatives);
+    expect(mealsRepo.calls, <String>['saveMeal', 'saveAlternatives']);
     expect(firebaseAuth.currentUserReads, 1);
   });
+
+  test('saves empty alternatives after the meal', () async {
+    final String id = await repo.saveMeal(
+      _result.copyWith(alternatives: <RawAlternative>[]),
+    );
+
+    expect(id, 'generated-meal-id');
+    expect(mealsRepo.calls, <String>['saveMeal', 'saveAlternatives']);
+    expect(mealsRepo.alternativesMealId, id);
+    expect(mealsRepo.savedAlternatives, isEmpty);
+  });
+
+  test(
+    'maps and propagates alternatives save failures without undoing meal',
+    () async {
+      mealsRepo.alternativesError = TimeoutException('private detail');
+
+      await expectLater(repo.saveMeal(_result), throwsA(AppError.timeout));
+
+      expect(mealsRepo.calls, <String>['saveMeal', 'saveAlternatives']);
+      expect(mealsRepo.writtenMeal?.id, 'generated-meal-id');
+      expect(mealsRepo.undoneId, isNull);
+    },
+  );
 
   test(
     'rejects a MealsRepo result that differs from the supplied ID',
@@ -221,23 +302,21 @@ void main() {
     expect(mealsRepo.calls, <String>['watchTodayMeals']);
   });
 
-  test(
-    'analysis requires a user and reports the pending Task 2 operation',
-    () async {
-      await expectLater(
-        repo.analyzeMeal('دجاج وأرز'),
-        throwsA(AppError.unknown),
-      );
-      expect(firebaseAuth.currentUserReads, 1);
+  test('analysis requires a user and makes one Gemini request', () async {
+    final AnalysisResult result = await repo.analyzeMeal('meal');
+    expect(result.descriptionEcho, 'meal');
+    expect(result.alternatives, hasLength(3));
+    expect(generator.calls, 1);
+    expect(generator.prompt, contains('Arabic'));
+    expect(firebaseAuth.currentUserReads, 1);
 
-      firebaseAuth.uid = null;
-      await expectLater(
-        repo.analyzeMeal('دجاج وأرز'),
-        throwsA(AppError.invalidCredentials),
-      );
-      expect(firebaseAuth.currentUserReads, 2);
-    },
-  );
+    firebaseAuth.uid = null;
+    await expectLater(
+      repo.analyzeMeal('meal'),
+      throwsA(AppError.invalidCredentials),
+    );
+    expect(firebaseAuth.currentUserReads, 2);
+  });
 
   test('maps repository failures to safe shared errors', () async {
     mealsRepo.saveError = TimeoutException('private detail');
@@ -245,4 +324,43 @@ void main() {
     await expectLater(repo.saveMeal(_result), throwsA(AppError.timeout));
     expect('$AppError.timeout'.contains('private detail'), isFalse);
   });
+
+  test('maps analysis failures and does not retry Gemini', () async {
+    generator.error = QuotaExceeded('private detail');
+
+    await expectLater(
+      repo.analyzeMeal('meal'),
+      throwsA(AppError.quotaExceeded),
+    );
+    expect(generator.calls, 1);
+
+    generator.error = const FormatException('private detail');
+    await expectLater(
+      repo.analyzeMeal('meal'),
+      throwsA(AppError.malformedResponse),
+    );
+    expect(generator.calls, 2);
+  });
+
+  test(
+    'maps malformed JSON and non-finite numbers to malformedResponse',
+    () async {
+      generator.response = '{not-json';
+      await expectLater(
+        repo.analyzeMeal('meal'),
+        throwsA(AppError.malformedResponse),
+      );
+      expect(generator.calls, 1);
+
+      generator.response = _analysisJson.replaceFirst(
+        '"proteinGrams":32',
+        '"proteinGrams":1e999',
+      );
+      await expectLater(
+        repo.analyzeMeal('meal'),
+        throwsA(AppError.malformedResponse),
+      );
+      expect(generator.calls, 2);
+    },
+  );
 }

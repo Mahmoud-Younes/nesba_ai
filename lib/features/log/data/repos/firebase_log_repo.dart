@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:intl/intl.dart';
 import 'package:nesba_ai/core/firebase/app_error.dart';
@@ -12,6 +13,7 @@ import 'package:nesba_ai/core/firebase/goal_repo.dart';
 import 'package:nesba_ai/core/firebase/meal_row.dart';
 import 'package:nesba_ai/core/firebase/meals_repo.dart';
 import 'package:nesba_ai/features/log/data/models/analysis_result.dart';
+import 'package:nesba_ai/features/log/data/ai/gemini_meal_analyzer.dart';
 import 'package:nesba_ai/features/log/data/repos/log_repo.dart';
 
 /// Adapts the shared Firebase contracts to the log feature's existing API.
@@ -20,12 +22,14 @@ class FirebaseLogRepo implements LogRepo {
     required AuthSession authSession,
     required MealsRepo mealsRepo,
     required GoalRepo goalRepo,
+    GeminiMealAnalyzer? analyzer,
     String Function()? generateMealId,
     DateTime Function()? now,
   }) => FirebaseLogRepo._(
     authSession,
     mealsRepo,
     goalRepo,
+    analyzer,
     generateMealId: generateMealId,
     now: now,
   );
@@ -33,7 +37,8 @@ class FirebaseLogRepo implements LogRepo {
   FirebaseLogRepo._(
     this._authSession,
     this._mealsRepo,
-    this._goalRepo, {
+    this._goalRepo,
+    this._analyzer, {
     String Function()? generateMealId,
     DateTime Function()? now,
   }) : _generateMealId = generateMealId ?? _newMealId,
@@ -42,13 +47,18 @@ class FirebaseLogRepo implements LogRepo {
   final AuthSession _authSession;
   final MealsRepo _mealsRepo;
   final GoalRepo _goalRepo;
+  final GeminiMealAnalyzer? _analyzer;
   final String Function() _generateMealId;
   final DateTime Function() _now;
 
   @override
   Future<AnalysisResult> analyzeMeal(String description) async {
     _requireSignedInUser();
-    throw AppError.unknown;
+    try {
+      return await (_analyzer ?? GeminiMealAnalyzer()).analyze(description);
+    } on Object catch (error) {
+      throw _asAppError(error);
+    }
   }
 
   @override
@@ -70,6 +80,7 @@ class FirebaseLogRepo implements LogRepo {
     try {
       final String savedId = await _mealsRepo.saveMeal(meal);
       if (savedId != mealId) throw AppError.unknown;
+      await _mealsRepo.saveAlternatives(savedId, result.alternatives);
       return mealId;
     } on Object catch (error) {
       throw _asAppError(error);
@@ -126,6 +137,9 @@ class FirebaseLogRepo implements LogRepo {
 
   static AppError _asAppError(Object error) {
     if (error is AppError) return error;
+    if (error is QuotaExceeded) return AppError.quotaExceeded;
+    if (error is FormatException) return AppError.malformedResponse;
+    if (error is FirebaseAIException) return AppError.unknown;
     if (error is FirebaseException) {
       return appErrorFromFirestoreCode(error.code);
     }
