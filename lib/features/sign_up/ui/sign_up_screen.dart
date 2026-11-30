@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:nesba_ai/core/common/widgets/text_app.dart';
 import 'package:nesba_ai/core/di/injection_container.dart';
 import 'package:nesba_ai/core/extensions/context_extension.dart';
+import 'package:nesba_ai/core/firebase/app_error.dart';
 import 'package:nesba_ai/core/language/lang_keys.dart';
 import 'package:nesba_ai/core/routes/app_routes.dart';
 import 'package:nesba_ai/core/style/fonts/app_type_scale.dart';
@@ -64,22 +65,29 @@ class _SignUpScreenState extends State<SignUpScreen> {
       context.pushReplacementNamed(AppRoutes.home);
       return;
     }
+    // This screen had no failure path at all: a rejected sign-up cleared
+    // the spinner and said nothing.
+    if (state.status == SignUpStatus.error) {
+      _showFailureSnackBar(context, state.error);
+    }
   }
 
-  // The Google button is drawn but its provider lands with the auth track;
-  // saying so beats a control that silently does nothing when tapped.
-  void _showGooglePendingSnackBar(BuildContext context) {
+  // Failure toast — errorContainer snackbar, approved copy from the mapped
+  // AppError. "Email already in use" and a network drop must not read the
+  // same, and the form keeps everything the user typed.
+  void _showFailureSnackBar(BuildContext context, AppError? error) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          duration: const Duration(seconds: 3),
+          backgroundColor: scheme.errorContainer,
+          duration: const Duration(seconds: 4),
           content: TextApp(
-            text: context.translate(LangKeys.authGooglePending),
+            text: context.translate((error ?? AppError.unknown).copyKey),
             theme: context.textStyle.copyWith(
               fontSize: AppTypeScale.bodyMedium.sp,
-              color: scheme.onInverseSurface,
+              color: scheme.onErrorContainer,
             ),
           ),
         ),
@@ -99,7 +107,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           LangKeys.validationPasswordMatch,
         ),
       ),
-      onGoogleSignIn: () => _showGooglePendingSnackBar(context),
+      onGoogleSignIn: cubit.signInWithGoogle,
       fields: SignUpFields(
         nameController: _nameController,
         emailController: _emailController,
