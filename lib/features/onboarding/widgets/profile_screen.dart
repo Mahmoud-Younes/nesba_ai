@@ -7,6 +7,7 @@ import 'package:nesba_ai/core/di/injection_container.dart';
 import 'package:nesba_ai/core/extensions/context_extension.dart';
 import 'package:nesba_ai/core/firebase/restriction_category.dart';
 import 'package:nesba_ai/core/firebase/user_profile.dart';
+import 'package:nesba_ai/core/helpers/format_helpers.dart';
 import 'package:nesba_ai/core/helpers/spacing.dart';
 import 'package:nesba_ai/core/language/lang_keys.dart';
 import 'package:nesba_ai/core/style/fonts/app_type_scale.dart';
@@ -347,9 +348,25 @@ class _ProfileView extends StatelessWidget {
         children: <Widget>[
           NesFieldLabel(text: context.translate(LangKeys.settingsDailyGoal)),
           verticalSpace(AppSpacing.s4),
+          // The number the calculator produced, not the word for where it
+          // came from. "calculated" told the user nothing they could act
+          // on; the figure is the thing they came here to see, and seeing
+          // it is also how they can tell a recalculation changed it.
           TextApp(
-            // Names the source, so "calculated" is visible as the reason
-            // this button is here and a manual goal's absence makes sense.
+            text:
+                '${isolateNumber(formatCalories(state.goal.kcal!))} '
+                '${context.translate(LangKeys.unitKcal)}',
+            theme: context.textStyle.copyWith(
+              fontSize: AppTypeScale.headlineSmall.sp,
+              fontWeight: FontWeightHelper.semiBold,
+              fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+              color: scheme.onSurface,
+            ),
+          ),
+          verticalSpace(AppSpacing.s4),
+          // The source stays, quietly, one step down: it is the reason
+          // this button exists here and not on a manual goal.
+          TextApp(
             text: context.translate(LangKeys.goalSourceCalculated),
             theme: context.textStyle.copyWith(
               fontSize: AppTypeScale.bodySmall.sp,
