@@ -16,6 +16,9 @@ class MealRow {
     this.sync = 'ok',
     this.timeText = '',
     this.alternatives = const <RawAlternative>[],
+    this.proteinG = 0,
+    this.carbsG = 0,
+    this.fatG = 0,
   });
 
   final String id;
@@ -27,6 +30,17 @@ class MealRow {
   final String sync;
   final String timeText;
   final List<RawAlternative> alternatives;
+
+  /// Macro grams as analysed. Whole grams, like the kcal beside them —
+  /// the UI never shows a fraction of a gram, and the estimate does not
+  /// carry that precision anyway.
+  ///
+  /// Default 0 so a meal written before these fields existed still
+  /// parses: an upgraded document reads as "no breakdown recorded"
+  /// rather than failing to load.
+  final int proteinG;
+  final int carbsG;
+  final int fatG;
 
   /// The day bucket is stored at write time in the user's local calendar.
   static String dayKeyFor(DateTime local) =>
@@ -48,6 +62,9 @@ class MealRow {
     FirestoreSchema.loggedAtField: Timestamp.fromDate(loggedAt),
     FirestoreSchema.dayKeyField: dayKey,
     FirestoreSchema.syncField: sync,
+    FirestoreSchema.proteinField: proteinG,
+    FirestoreSchema.carbsField: carbsG,
+    FirestoreSchema.fatField: fatG,
     FirestoreSchema.alternativesField: alternatives
         .map((RawAlternative item) => item.toMap())
         .toList(),
@@ -68,6 +85,11 @@ class MealRow {
           data[FirestoreSchema.dayKeyField] as String? ?? dayKeyFor(loggedAt),
       sync: data[FirestoreSchema.syncField] as String? ?? 'ok',
       timeText: DateFormat('HH:mm').format(loggedAt),
+      // Read through num so a double written by the analyser is accepted
+      // as readily as an int.
+      proteinG: (data[FirestoreSchema.proteinField] as num? ?? 0).round(),
+      carbsG: (data[FirestoreSchema.carbsField] as num? ?? 0).round(),
+      fatG: (data[FirestoreSchema.fatField] as num? ?? 0).round(),
       alternatives: raw is List
           ? raw
                 .map(
