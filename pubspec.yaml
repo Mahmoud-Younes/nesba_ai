@@ -81,6 +81,8 @@ flutter:
   assets:
     - lang/ar.json
     - lang/en.json
+    # Onboarding hero photography — one square image per page.
+    - assets/images/onboarding/
 
   # Nesba type scale fonts (Typography sheet):
   # EN -> IBM Plex Sans (w400/w500) · AR -> IBM Plex Sans Arabic (w400/w600).
