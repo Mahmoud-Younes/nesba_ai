@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nesba_ai/core/firebase/app_error.dart';
 import 'package:nesba_ai/features/home/data/mock_today_data_source.dart';
 import 'package:nesba_ai/features/log/data/models/analysis_result.dart';
 import 'package:nesba_ai/features/log/data/models/meal_item.dart';
@@ -23,7 +24,6 @@ class _NeverResolvingLogRepo implements LogRepo {
 
   @override
   Future<int> todayGoal() async => 0;
-
 
   @override
   Future<List<Map<String, dynamic>>> todayMeals() async =>
@@ -53,7 +53,6 @@ class _HangsOnSecondLogRepo implements LogRepo {
   @override
   Future<int> todayGoal() async => 0;
 
-
   @override
   Future<List<Map<String, dynamic>>> todayMeals() async =>
       <Map<String, dynamic>>[];
@@ -76,7 +75,6 @@ class _GatedLogRepo implements LogRepo {
 
   @override
   Future<int> todayGoal() async => 0;
-
 
   @override
   Future<List<Map<String, dynamic>>> todayMeals() async =>
@@ -116,6 +114,57 @@ const AnalysisResult _result = AnalysisResult(
   verdictWhy: 'البروتين جيد',
 );
 
+class _ControlledLogRepo implements LogRepo {
+  Object? analysisError;
+  Object? saveError;
+  Object? undoError;
+  Object? todayMealsError;
+  Object? todayGoalError;
+  Completer<AnalysisResult>? analysisGate;
+  List<Map<String, dynamic>> rows = <Map<String, dynamic>>[];
+  int goal = 0;
+  int analysisCalls = 0;
+  int saveCalls = 0;
+  int undoCalls = 0;
+  int todayMealsCalls = 0;
+  int todayGoalCalls = 0;
+
+  @override
+  Future<AnalysisResult> analyzeMeal(String description) async {
+    analysisCalls++;
+    if (analysisGate != null) return analysisGate!.future;
+    if (analysisError case final Object error) throw error;
+    return _result.copyWith(descriptionEcho: description);
+  }
+
+  @override
+  Future<String> saveMeal(AnalysisResult result) async {
+    saveCalls++;
+    if (saveError case final Object error) throw error;
+    return 'saved-meal-id';
+  }
+
+  @override
+  Future<void> undoSave(String mealId) async {
+    undoCalls++;
+    if (undoError case final Object error) throw error;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> todayMeals() async {
+    todayMealsCalls++;
+    if (todayMealsError case final Object error) throw error;
+    return rows;
+  }
+
+  @override
+  Future<int> todayGoal() async {
+    todayGoalCalls++;
+    if (todayGoalError case final Object error) throw error;
+    return goal;
+  }
+}
+
 // Runs the full analyze path against MockLogRepo (5s latency — crosses the 3s footnote).
 // fakeAsync fakes the mock's Future.delayed and microtasks; the cubit's
 // Stopwatch stays real, so the step/timeout ticks live in real-time tests.
@@ -128,6 +177,309 @@ LogCubit _analyzedCubit(FakeAsync async) {
 }
 
 void main() {
+  test('first analysis failure restores draft and can be retried', () async {
+    final repo = _ControlledLogRepo()..analysisError = AppError.network;
+    final cubit = LogCubit(repo)..descriptionChanged('first meal draft');
+
+    await expectLater(cubit.startAnalysis(), completes);
+
+    expect(cubit.state.status, LogStatus.draft);
+    expect(cubit.state.description, 'first meal draft');
+    expect(cubit.state.result, isNull);
+    expect(cubit.state.error, AppError.network);
+    expect(cubit.state.isTimeout, false);
+    expect(cubit.state.elapsedSeconds, 0);
+    expect(cubit.state.progressStep, 1);
+    expect(repo.analysisCalls, 1);
+
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    expect(cubit.state.elapsedSeconds, 0);
+    expect(cubit.state.status, LogStatus.draft);
+
+    repo.analysisError = null;
+    await expectLater(cubit.startAnalysis(), completes);
+    expect(cubit.state.status, LogStatus.result);
+    expect(cubit.state.result?.descriptionEcho, 'first meal draft');
+    expect(cubit.state.error, isNull);
+    expect(repo.analysisCalls, 2);
+    await cubit.close();
+  });
+
+  test('failed re-analysis keeps the previous unsaved result stale', () async {
+    final repo = _ControlledLogRepo();
+    final cubit = LogCubit(repo)..descriptionChanged('original meal');
+    await cubit.startAnalysis();
+    final previousResult = cubit.state.result;
+    cubit.descriptionChanged('edited meal draft');
+    repo.analysisError = AppError.malformedResponse;
+
+    await expectLater(cubit.reAnalyze(), completes);
+
+    expect(cubit.state.status, LogStatus.result);
+    expect(cubit.state.result, same(previousResult));
+    expect(cubit.state.description, 'edited meal draft');
+    expect(cubit.state.isStale, true);
+    expect(cubit.state.error, AppError.malformedResponse);
+    expect(repo.analysisCalls, 2);
+
+    repo.analysisError = null;
+    await cubit.reAnalyze();
+    expect(cubit.state.error, isNull);
+    expect(cubit.state.result?.descriptionEcho, 'edited meal draft');
+    expect(cubit.state.isStale, false);
+    expect(repo.analysisCalls, 3);
+    await cubit.close();
+  });
+
+  test(
+    'failed re-analysis restores a previously saved meal unchanged',
+    () async {
+      final repo = _ControlledLogRepo();
+      final cubit = LogCubit(repo)..descriptionChanged('saved meal');
+      await cubit.startAnalysis();
+      await cubit.saveMeal();
+      final previousResult = cubit.state.result;
+      final previousMealId = cubit.state.savedMealId;
+      final previousRows = cubit.state.todayMeals;
+      cubit.descriptionChanged('new meal draft');
+      repo.analysisError = AppError.network;
+
+      await expectLater(cubit.startAnalysis(), completes);
+
+      expect(cubit.state.status, LogStatus.saved);
+      expect(cubit.state.savedMealId, previousMealId);
+      expect(cubit.state.result, same(previousResult));
+      expect(cubit.state.description, 'new meal draft');
+      expect(cubit.state.todayMeals, previousRows);
+      expect(cubit.state.todayMeals, hasLength(1));
+      expect(cubit.state.error, AppError.network);
+
+      repo.analysisError = null;
+      await cubit.startAnalysis();
+      expect(cubit.state.status, LogStatus.result);
+      expect(cubit.state.savedMealId, isNull);
+      expect(cubit.state.result?.descriptionEcho, 'new meal draft');
+      expect(cubit.state.todayMeals, hasLength(1));
+      expect(cubit.state.todayMeals.single['id'], previousMealId);
+      expect(repo.saveCalls, 1);
+      await cubit.close();
+    },
+  );
+
+  test(
+    'cancelled re-analysis restores a saved meal and drops its late result',
+    () async {
+      final repo = _ControlledLogRepo();
+      final cubit = LogCubit(repo)..descriptionChanged('saved meal');
+      await cubit.startAnalysis();
+      await cubit.saveMeal();
+      final previousResult = cubit.state.result;
+      final previousMealId = cubit.state.savedMealId;
+      final previousRows = cubit.state.todayMeals;
+
+      cubit.descriptionChanged('new meal draft');
+      final gate = Completer<AnalysisResult>();
+      repo.analysisGate = gate;
+      final reanalysis = cubit.startAnalysis();
+      expect(cubit.state.status, LogStatus.analyzing);
+
+      cubit.cancelAnalysis();
+      expect(cubit.state.status, LogStatus.saved);
+      expect(cubit.state.savedMealId, previousMealId);
+      expect(cubit.state.result, same(previousResult));
+      expect(cubit.state.todayMeals, previousRows);
+      expect(cubit.state.description, 'new meal draft');
+
+      await cubit.saveMeal();
+      expect(repo.saveCalls, 1);
+      expect(cubit.state.todayMeals, hasLength(1));
+
+      gate.complete(_result.copyWith(descriptionEcho: 'late result'));
+      await reanalysis;
+      expect(cubit.state.status, LogStatus.saved);
+      expect(cubit.state.savedMealId, previousMealId);
+      expect(cubit.state.result, same(previousResult));
+      expect(cubit.state.todayMeals, hasLength(1));
+      expect(repo.saveCalls, 1);
+      await cubit.close();
+    },
+  );
+
+  test('cancelled re-analysis restores the previous unsaved result', () async {
+    final repo = _ControlledLogRepo();
+    final cubit = LogCubit(repo)..descriptionChanged('original meal');
+    await cubit.startAnalysis();
+    final previousResult = cubit.state.result;
+    cubit.descriptionChanged('edited meal draft');
+    final gate = Completer<AnalysisResult>();
+    repo.analysisGate = gate;
+    final reanalysis = cubit.startAnalysis();
+
+    cubit.cancelAnalysis();
+    expect(cubit.state.status, LogStatus.result);
+    expect(cubit.state.savedMealId, isNull);
+    expect(cubit.state.result, same(previousResult));
+    expect(cubit.state.description, 'edited meal draft');
+    expect(cubit.state.isStale, true);
+
+    gate.complete(_result.copyWith(descriptionEcho: 'late result'));
+    await reanalysis;
+    expect(cubit.state.status, LogStatus.result);
+    expect(cubit.state.result, same(previousResult));
+    expect(cubit.state.isStale, true);
+    await cubit.close();
+  });
+
+  test(
+    'the same analysis error can be recorded again after it is cleared',
+    () async {
+      final repo = _ControlledLogRepo()..analysisError = AppError.network;
+      final cubit = LogCubit(repo)..descriptionChanged('retry meal');
+      final List<AppError?> observed = <AppError?>[];
+      final subscription = cubit.stream.listen(
+        (state) => observed.add(state.error),
+      );
+
+      await cubit.startAnalysis();
+      expect(cubit.state.error, AppError.network);
+      await cubit.startAnalysis();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(cubit.state.error, AppError.network);
+      expect(
+        observed.where((error) => error == AppError.network),
+        hasLength(2),
+      );
+      final int firstError = observed.indexOf(AppError.network);
+      expect(observed.indexOf(null, firstError + 1), greaterThan(firstError));
+      expect(observed.last, AppError.network);
+      expect(repo.analysisCalls, 2);
+
+      await subscription.cancel();
+      await cubit.close();
+    },
+  );
+
+  test(
+    'save failure resets isSaving and retry succeeds without data loss',
+    () async {
+      final repo = _ControlledLogRepo()..saveError = AppError.quotaExceeded;
+      final cubit = LogCubit(repo)..descriptionChanged('meal to save');
+      await cubit.startAnalysis();
+      final previousResult = cubit.state.result;
+      final previousDescription = cubit.state.description;
+
+      await expectLater(cubit.saveMeal(), completes);
+
+      expect(cubit.state.isSaving, false);
+      expect(cubit.state.result, same(previousResult));
+      expect(cubit.state.description, previousDescription);
+      expect(cubit.state.todayMeals, isEmpty);
+      expect(cubit.state.status, LogStatus.result);
+      expect(cubit.state.error, AppError.quotaExceeded);
+
+      repo.saveError = null;
+      await cubit.saveMeal();
+      expect(cubit.state.isSaving, false);
+      expect(cubit.state.status, LogStatus.saved);
+      expect(cubit.state.savedMealId, 'saved-meal-id');
+      expect(cubit.state.todayMeals, hasLength(1));
+      expect(cubit.state.error, isNull);
+      expect(repo.saveCalls, 2);
+      await cubit.close();
+    },
+  );
+
+  test('undo failure preserves saved meal and retry succeeds', () async {
+    final repo = _ControlledLogRepo()..undoError = AppError.network;
+    final cubit = LogCubit(repo)..descriptionChanged('saved meal');
+    await cubit.startAnalysis();
+    await cubit.saveMeal();
+    cubit.descriptionChanged('draft typed before undo');
+    final previousResult = cubit.state.result;
+    final previousRows = cubit.state.todayMeals;
+
+    await expectLater(cubit.undoSave(), completes);
+
+    expect(cubit.state.status, LogStatus.saved);
+    expect(cubit.state.savedMealId, 'saved-meal-id');
+    expect(cubit.state.result, same(previousResult));
+    expect(cubit.state.description, 'draft typed before undo');
+    expect(cubit.state.todayMeals, previousRows);
+    expect(cubit.state.error, AppError.network);
+
+    repo.undoError = null;
+    await cubit.undoSave();
+    expect(cubit.state.status, LogStatus.result);
+    expect(cubit.state.savedMealId, isNull);
+    expect(cubit.state.description, 'draft typed before undo');
+    expect(cubit.state.todayMeals, isEmpty);
+    expect(cubit.state.error, isNull);
+    expect(repo.undoCalls, 2);
+    await cubit.close();
+  });
+
+  test('todayMeals failure preserves previously loaded ledger data', () async {
+    final repo = _ControlledLogRepo()
+      ..rows = <Map<String, dynamic>>[
+        <String, dynamic>{'id': 'existing', 'kcal': 120},
+      ]
+      ..goal = 1800;
+    final cubit = LogCubit(repo);
+    await cubit.loadTodayMeals();
+    final previousRows = cubit.state.todayMeals;
+    repo
+      ..rows = <Map<String, dynamic>>[
+        <String, dynamic>{'id': 'replacement', 'kcal': 900},
+      ]
+      ..todayMealsError = AppError.network;
+
+    await expectLater(cubit.loadTodayMeals(), completes);
+
+    expect(cubit.state.todayMeals, previousRows);
+    expect(cubit.state.consumedKcal, 120);
+    expect(cubit.state.goalKcal, 1800);
+    expect(cubit.state.error, AppError.network);
+    repo.todayMealsError = null;
+    await cubit.loadTodayMeals();
+    expect(cubit.state.todayMeals.single['id'], 'replacement');
+    expect(cubit.state.error, isNull);
+    await cubit.close();
+  });
+
+  test('todayGoal failure does not apply fetched rows partially', () async {
+    final repo = _ControlledLogRepo()
+      ..rows = <Map<String, dynamic>>[
+        <String, dynamic>{'id': 'existing', 'kcal': 120},
+      ]
+      ..goal = 1800;
+    final cubit = LogCubit(repo);
+    await cubit.loadTodayMeals();
+    final previousRows = cubit.state.todayMeals;
+    repo
+      ..rows = <Map<String, dynamic>>[
+        <String, dynamic>{'id': 'replacement', 'kcal': 900},
+      ]
+      ..goal = 2400
+      ..todayGoalError = AppError.timeout;
+
+    await expectLater(cubit.loadTodayMeals(), completes);
+
+    expect(repo.todayMealsCalls, 2);
+    expect(repo.todayGoalCalls, 2);
+    expect(cubit.state.todayMeals, previousRows);
+    expect(cubit.state.consumedKcal, 120);
+    expect(cubit.state.goalKcal, 1800);
+    expect(cubit.state.error, AppError.timeout);
+    repo.todayGoalError = null;
+    await cubit.loadTodayMeals();
+    expect(cubit.state.todayMeals.single['id'], 'replacement');
+    expect(cubit.state.consumedKcal, 900);
+    expect(cubit.state.goalKcal, 2400);
+    expect(cubit.state.error, isNull);
+    await cubit.close();
+  });
+
   test(
     'progress step climbs to 2 at 3s and to 3 at 8s while analyzing',
     () async {
@@ -170,6 +522,18 @@ void main() {
       expect(cubit.state.elapsedSeconds, 45);
       expect(cubit.state.progressStep, 3);
       expect(cubit.state.result, same(_result)); // the old result stays
+
+      unawaited(cubit.reAnalyze());
+      expect(cubit.state.status, LogStatus.analyzing);
+      cubit.cancelAnalysis();
+      expect(cubit.state.status, LogStatus.result);
+      expect(cubit.state.result, same(_result));
+      expect(cubit.state.isTimeout, true);
+      expect(cubit.state.elapsedSeconds, 45);
+      expect(cubit.state.progressStep, 3);
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      expect(cubit.state.elapsedSeconds, 45);
+      expect(cubit.state.progressStep, 3);
       await cubit.close();
     },
     timeout: Timeout(Duration(minutes: 2)),
@@ -222,8 +586,7 @@ void main() {
     });
   });
 
-  test('editing during analysis never cancels the request and lands stale',
-      () {
+  test('editing during analysis never cancels the request and lands stale', () {
     fakeAsync((async) {
       final cubit = LogCubit(MockLogRepo());
       const text = 'وجبة اختبار للتحليل';
@@ -243,8 +606,7 @@ void main() {
     });
   });
 
-  test('stale flips off the analyzed echo and keepResult accepts the card',
-      () {
+  test('stale flips off the analyzed echo and keepResult accepts the card', () {
     fakeAsync((async) {
       final cubit = _analyzedCubit(async);
       const text = 'بيض وتوست وعصير برتقال';
@@ -294,7 +656,10 @@ void main() {
       expect(cubit.state.todayMeals.first['id'], 'mock_meal_001');
       expect(cubit.state.todayMeals.first['name'], 'بيض وتوست وعصير برتقال');
       expect(cubit.state.todayMeals.first['kcal'], 430);
-      expect(cubit.state.todayMeals.first['time'], matches(RegExp(r'^\d{2}:\d{2}$')));
+      expect(
+        cubit.state.todayMeals.first['time'],
+        matches(RegExp(r'^\d{2}:\d{2}$')),
+      );
       expect(cubit.state.consumedKcal, 1670);
       expect(cubit.state.description, '');
       expect(cubit.state.isSaving, false);
@@ -312,8 +677,8 @@ void main() {
       unawaited(cubit.saveMeal());
       async.elapse(const Duration(milliseconds: 400));
       expect(cubit.state.status, LogStatus.saved);
-      unawaited(cubit.saveMeal()); // second press on the same meal
-      expect(cubit.state.isSaving, true);
+      unawaited(cubit.saveMeal()); // second press on the same meal is ignored
+      expect(cubit.state.isSaving, false);
       async.elapse(const Duration(milliseconds: 400));
       expect(cubit.state.isSaving, false);
       expect(cubit.state.savedMealId, 'mock_meal_001');
@@ -381,17 +746,16 @@ void main() {
     unawaited(cubit.close());
   });
 
-  test('removeItem deletes instantly and undoRemoveItem restores the slot',
-      () {
+  test('removeItem deletes instantly and undoRemoveItem restores the slot', () {
     final cubit = LogCubit(MockLogRepo());
     cubit.resultArrived(_result);
     final toast = _result.items[1];
     cubit.removeItem(1); // toast rides index 1
     expect(cubit.state.result?.kcal, 280); // 156 + 124
-    expect(
-      cubit.state.result?.items.map((item) => item.name).toList(),
-      ['بيض مسلوق', 'عصير برتقال'],
-    );
+    expect(cubit.state.result?.items.map((item) => item.name).toList(), [
+      'بيض مسلوق',
+      'عصير برتقال',
+    ]);
     cubit.undoRemoveItem();
     expect(cubit.state.result?.items.length, 3);
     expect(cubit.state.result?.items[1], same(toast)); // exact old slot
@@ -411,5 +775,4 @@ void main() {
     expect(cubit.state.isDetailsExpanded, false);
     unawaited(cubit.close());
   });
-
 }

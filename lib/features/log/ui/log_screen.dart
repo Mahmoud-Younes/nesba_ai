@@ -7,6 +7,7 @@ import 'package:nesba_ai/core/common/animations/animate_do.dart';
 import 'package:nesba_ai/core/common/widgets/text_app.dart';
 import 'package:nesba_ai/core/di/injection_container.dart';
 import 'package:nesba_ai/core/extensions/context_extension.dart';
+import 'package:nesba_ai/core/firebase/app_error.dart';
 import 'package:nesba_ai/core/firebase/profile_repo.dart';
 import 'package:nesba_ai/core/firebase/user_profile.dart';
 import 'package:nesba_ai/core/helpers/spacing.dart';
@@ -56,6 +57,8 @@ class _LogScreenState extends State<LogScreen> {
 
   /// savedMealId of the previous state — drives the save/undo side effects.
   String? _prevSavedMealId;
+  LogStatus? _prevStatus;
+  AppError? _lastShownError;
   late final Stream<UserProfile> _profileStream = _watchProfile();
 
   Stream<UserProfile> _watchProfile() {
@@ -89,7 +92,15 @@ class _LogScreenState extends State<LogScreen> {
               final String preferenceText =
                   profileSnapshot.data?.preferenceText ?? '';
               return BlocListener<LogCubit, LogState>(
-                listener: (context, state) => _onStateChanged(context, state),
+                listener: (context, state) {
+                  _onStateChanged(context, state);
+                  if (state.error != _lastShownError) {
+                    _lastShownError = state.error;
+                    if (state.error case final AppError error) {
+                      _showFailureSnackBar(context, error);
+                    }
+                  }
+                },
                 child: Scaffold(
                   backgroundColor: Theme.of(context).colorScheme.surface,
                   appBar: NesAppBar(
@@ -121,7 +132,11 @@ class _LogScreenState extends State<LogScreen> {
   // undo lands the card returns with its text back in the field.
   void _onStateChanged(BuildContext context, LogState state) {
     final LogCubit cubit = context.read<LogCubit>();
-    if (_prevSavedMealId == null && state.savedMealId != null) {
+    if (_prevStatus == LogStatus.result &&
+        state.status == LogStatus.saved &&
+        _prevSavedMealId == null &&
+        state.savedMealId != null &&
+        state.error == null) {
       _expandedForResult = null;
       _controller.clear();
       ScaffoldMessenger.of(context)
@@ -142,6 +157,7 @@ class _LogScreenState extends State<LogScreen> {
         ..selection = TextSelection.collapsed(offset: text.length);
     }
     _prevSavedMealId = state.savedMealId;
+    _prevStatus = state.status;
     // External drafts (G-12 «سجّلها تاني») seed the local text field.
     if (state.status == LogStatus.draft &&
         state.description != _controller.text) {
@@ -149,6 +165,25 @@ class _LogScreenState extends State<LogScreen> {
         ..text = state.description
         ..selection = TextSelection.collapsed(offset: state.description.length);
     }
+  }
+
+  void _showFailureSnackBar(BuildContext context, AppError error) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          backgroundColor: scheme.errorContainer,
+          duration: const Duration(seconds: 4),
+          content: TextApp(
+            text: context.translate(error.copyKey),
+            theme: context.textStyle.copyWith(
+              fontSize: AppTypeScale.bodyMedium.sp,
+              color: scheme.onErrorContainer,
+            ),
+          ),
+        ),
+      );
   }
 
   // Quad contract (§2.0): strip (A) → composer (B) → result (C) → ledger (D).
