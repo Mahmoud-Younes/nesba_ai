@@ -4,19 +4,22 @@ import 'package:nesba_ai/core/style/theme/app_radius.dart';
 
 /// The three onboarding photographs, one per page.
 ///
-/// Square crops so the hero can be cut to any height without the subject
-/// drifting out of frame.
+/// Centred subjects on 1200px crops, so the hero can be cut to any
+/// height without the bowls drifting out of frame. JPEG rather than
+/// PNG: they are photographs with no transparency, and the same three
+/// images as PNG weigh seven megabytes against this set's three
+/// quarters of one.
 abstract final class OnboardImages {
   static const String base = 'assets/images/onboarding';
 
   /// Page 1 — a single breakfast bowl: one meal, described in a sentence.
-  static const String describe = '$base/onboard_describe.png';
+  static const String describe = '$base/onboard_describe.jpg';
 
   /// Page 2 — a bowl mid-assembly, portions still being adjusted.
-  static const String adjust = '$base/onboard_adjust.png';
+  static const String adjust = '$base/onboard_adjust.jpg';
 
   /// Page 3 — three meals in a row: a whole day at a glance.
-  static const String day = '$base/onboard_day.png';
+  static const String day = '$base/onboard_day.jpg';
 }
 
 /// Onboarding hero — a full-bleed photograph that melts into the page.
@@ -26,9 +29,10 @@ abstract final class OnboardImages {
 /// cut on the hero radius, and the lower third fades into
 /// [ColorScheme.surface] so the seam disappears in either theme.
 ///
-/// [FilterQuality.high] rather than the default: the shipped files are
-/// small, so the resample is doing real work. Dropping larger files in
-/// at the same paths sharpens the hero with no change here.
+/// [FilterQuality.high] rather than the default: the crops are larger
+/// than the band they are drawn into on every phone, so every device
+/// downsamples, and the cheap filter shimmers on the fine detail these
+/// photographs are full of.
 class OnboardIllustration extends StatelessWidget {
   const OnboardIllustration({
     required this.asset,
