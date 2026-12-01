@@ -64,6 +64,18 @@ class _MealsRepo implements MealsRepo {
     return Stream<List<MealRow>>.value(rows);
   }
 
+  // Added when watchMealsForDays joined MealsRepo. The log track does not
+  // read a week, so this only keeps the double a complete implementation
+  // of the interface; it filters by key so it still behaves honestly if a
+  // later test does reach for it.
+  @override
+  Stream<List<MealRow>> watchMealsForDays(List<String> dayKeys) {
+    calls.add('watchMealsForDays');
+    return Stream<List<MealRow>>.value(
+      rows.where((MealRow row) => dayKeys.contains(row.dayKey)).toList(),
+    );
+  }
+
   @override
   Future<String> saveMeal(MealRow meal) async {
     calls.add('saveMeal');
