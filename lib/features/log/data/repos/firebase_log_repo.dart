@@ -13,6 +13,7 @@ import 'package:nesba_ai/core/firebase/goal_repo.dart';
 import 'package:nesba_ai/core/firebase/meal_row.dart';
 import 'package:nesba_ai/core/firebase/meals_repo.dart';
 import 'package:nesba_ai/core/firebase/profile_repo.dart';
+import 'package:nesba_ai/core/firebase/user_profile.dart';
 import 'package:nesba_ai/features/log/data/models/analysis_result.dart';
 import 'package:nesba_ai/features/log/data/ai/gemini_meal_analyzer.dart';
 import 'package:nesba_ai/features/log/data/repos/log_repo.dart';
@@ -59,13 +60,28 @@ class FirebaseLogRepo implements LogRepo {
   @override
   Future<AnalysisResult> analyzeMeal(String description) async {
     _requireSignedInUser();
+
+    final profile = await _readAnalysisProfile();
     try {
-      final profile = await _profileRepository.read();
       return await (_analyzer ?? GeminiMealAnalyzer()).analyze(
         description,
         restrictions: profile?.restrictions ?? const [],
         preferenceText: profile?.preferenceText ?? '',
       );
+    } on AppError {
+      rethrow;
+    } on Object catch (error) {
+      throw _asAnalysisAppError(error);
+    }
+  }
+
+  Future<UserProfile?> _readAnalysisProfile() async {
+    try {
+      return await _profileRepository.read();
+    } on AppError {
+      rethrow;
+    } on FirebaseException catch (error) {
+      throw appErrorFromFirestoreCode(error.code);
     } on Object catch (error) {
       throw _asAppError(error);
     }
@@ -155,6 +171,24 @@ class FirebaseLogRepo implements LogRepo {
     }
     if (error is TimeoutException) return AppError.timeout;
     if (error is SocketException) return AppError.network;
+    return AppError.unknown;
+  }
+
+  static AppError _asAnalysisAppError(Object error) {
+    if (error is AppError) return error;
+    if (error is QuotaExceeded) return AppError.quotaExceeded;
+    if (error is FormatException) return AppError.malformedResponse;
+    if (error is TimeoutException) return AppError.timeout;
+    if (error is SocketException) return AppError.network;
+    if (error is InvalidApiKey ||
+        error is ServiceApiNotEnabled ||
+        error is UnsupportedUserLocation ||
+        error is ServerException ||
+        error is FirebaseAIException ||
+        error is FirebaseAISdkException ||
+        error is FirebaseException) {
+      return AppError.unknown;
+    }
     return AppError.unknown;
   }
 }

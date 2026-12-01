@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_ai/firebase_ai.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nesba_ai/core/firebase/app_error.dart';
 import 'package:nesba_ai/core/firebase/auth_session.dart';
@@ -356,6 +358,8 @@ void main() {
       throwsA(AppError.invalidCredentials),
     );
     expect(firebaseAuth.currentUserReads, 2);
+    expect(profileRepo.reads, 1);
+    expect(generator.calls, 1);
   });
 
   test(
@@ -380,6 +384,38 @@ void main() {
     expect(profileRepo.reads, 1);
   });
 
+  test('maps Firestore profile read codes with the shared converter', () async {
+    const List<(String, AppError)> cases = <(String, AppError)>[
+      ('permission-denied', AppError.permissionDenied),
+      ('unavailable', AppError.network),
+      ('deadline-exceeded', AppError.timeout),
+      ('resource-exhausted', AppError.quotaExceeded),
+    ];
+
+    for (final (String code, AppError expected) in cases) {
+      profileRepo.readError = FirebaseException(
+        plugin: 'cloud_firestore',
+        code: code,
+      );
+
+      await expectLater(repo.analyzeMeal('meal'), throwsA(expected));
+      expect(generator.calls, 0);
+    }
+    expect(profileRepo.reads, cases.length);
+  });
+
+  test('preserves AppError thrown by profile read', () async {
+    profileRepo.readError = AppError.permissionDenied;
+
+    await expectLater(
+      repo.analyzeMeal('meal'),
+      throwsA(AppError.permissionDenied),
+    );
+
+    expect(profileRepo.reads, 1);
+    expect(generator.calls, 0);
+  });
+
   test('maps repository failures to safe shared errors', () async {
     mealsRepo.saveError = TimeoutException('private detail');
 
@@ -387,22 +423,37 @@ void main() {
     expect('$AppError.timeout'.contains('private detail'), isFalse);
   });
 
-  test('maps analysis failures and does not retry Gemini', () async {
-    generator.error = QuotaExceeded('private detail');
+  test(
+    'maps Gemini failures without retrying and preserves AppError',
+    () async {
+      final List<(Object, AppError)> cases = <(Object, AppError)>[
+        (QuotaExceeded('private detail'), AppError.quotaExceeded),
+        (const FormatException('private detail'), AppError.malformedResponse),
+        (TimeoutException('private detail'), AppError.timeout),
+        (const SocketException('private detail'), AppError.network),
+        (InvalidApiKey('private detail'), AppError.unknown),
+        (ServiceApiNotEnabled('projects/test-project'), AppError.unknown),
+        (UnsupportedUserLocation(), AppError.unknown),
+        (ServerException('private detail'), AppError.unknown),
+        (FirebaseAIException('private detail'), AppError.unknown),
+        (FirebaseAISdkException('private detail'), AppError.unknown),
+        (
+          FirebaseException(plugin: 'firebase_ai', code: 'unavailable'),
+          AppError.unknown,
+        ),
+        (AppError.timeout, AppError.timeout),
+      ];
 
-    await expectLater(
-      repo.analyzeMeal('meal'),
-      throwsA(AppError.quotaExceeded),
-    );
-    expect(generator.calls, 1);
+      for (var index = 0; index < cases.length; index++) {
+        final (Object error, AppError expected) = cases[index];
+        generator.error = error;
 
-    generator.error = const FormatException('private detail');
-    await expectLater(
-      repo.analyzeMeal('meal'),
-      throwsA(AppError.malformedResponse),
-    );
-    expect(generator.calls, 2);
-  });
+        await expectLater(repo.analyzeMeal('meal'), throwsA(expected));
+        expect(generator.calls, index + 1);
+      }
+      expect(profileRepo.reads, cases.length);
+    },
+  );
 
   test(
     'maps malformed JSON and non-finite numbers to malformedResponse',
