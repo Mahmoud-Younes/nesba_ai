@@ -54,9 +54,21 @@ class FirebaseMealsRepo implements MealsRepo {
   // ---- المهمة 5: تُنفَّذ لاحقًا ----
 
   @override
-  Stream<List<MealRow>> watchTodayMeals() =>
-      throw UnimplementedError('task 5');
-
+  @override
+  Stream<List<MealRow>> watchTodayMeals() {
+    final String dayKey = MealRow.dayKeyFor(DateTime.now());
+    return _meals
+        .where(FirestoreSchema.dayKeyField, isEqualTo: dayKey)
+        .snapshots()
+        .map((QuerySnapshot<Map<String, dynamic>> snap) {
+      final List<MealRow> rows = snap.docs
+          .map((QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
+          MealRow.fromDoc(doc))
+          .toList()
+        ..sort((MealRow a, MealRow b) => a.loggedAt.compareTo(b.loggedAt));
+      return rows;
+    });
+  }
   @override
   Future<String> saveMeal(MealRow meal) => throw UnimplementedError('task 5');
 
@@ -67,13 +79,26 @@ class FirebaseMealsRepo implements MealsRepo {
   Future<void> retryWrite(String mealId) => throw UnimplementedError('task 5');
 
   @override
-  Stream<List<RawAlternative>> watchAlternatives(String mealId) =>
-      throw UnimplementedError('task 5');
-
-  @override
   Future<void> saveAlternatives(
       String mealId,
       List<RawAlternative> alternatives,
-      ) =>
-      throw UnimplementedError('task 5');
+      ) async {
+    try {
+      await _meals.doc(mealId).update(<String, dynamic>{
+        FirestoreSchema.alternativesField:
+        alternatives.map((RawAlternative a) => a.toMap()).toList(),
+      });
+    } on FirebaseException catch (e) {
+      throw MealWriteException(appErrorFromFirestoreCode(e.code));
+    }
+  }
+
+  @override
+  Stream<List<RawAlternative>> watchAlternatives(String mealId) =>
+      _meals.doc(mealId).snapshots().map(
+            (DocumentSnapshot<Map<String, dynamic>> snap) {
+          if (!snap.exists) return const <RawAlternative>[];
+          return MealRow.fromDoc(snap).alternatives;
+        },
+      );
 }

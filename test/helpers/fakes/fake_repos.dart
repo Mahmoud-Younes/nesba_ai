@@ -19,6 +19,9 @@ class FakeAuthRepo implements AuthRepo {
   /// driven without a Firebase project.
   AppError? failWith;
 
+  /// Drives the dismissed-picker path without a real Google flow.
+  bool cancelGoogle = false;
+
   void _maybeFail() {
     final AppError? error = failWith;
     if (error != null) throw error;
@@ -42,24 +45,25 @@ class FakeAuthRepo implements AuthRepo {
     return cancelGoogle ? null : (uid = 'test-uid');
   }
 
-  /// Drives the dismissed-picker path without a real Google flow.
-  bool cancelGoogle = false;
-
   @override
   Future<void> signOut() async => uid = null;
 }
 
 class FakeMealsRepo implements MealsRepo {
   final List<MealRow> rows = <MealRow>[];
+  final Map<String, MealRow> _removed = <String, MealRow>{};
   final Map<String, List<RawAlternative>> _alternatives =
-      <String, List<RawAlternative>>{};
+  <String, List<RawAlternative>>{};
   final StreamController<List<MealRow>> _controller =
-      StreamController<List<MealRow>>.broadcast();
+  StreamController<List<MealRow>>.broadcast();
   final StreamController<List<RawAlternative>> _alternativesController =
-      StreamController<List<RawAlternative>>.broadcast();
+  StreamController<List<RawAlternative>>.broadcast();
 
   @override
-  Stream<List<MealRow>> watchTodayMeals() => _controller.stream;
+  Stream<List<MealRow>> watchTodayMeals() async* {
+    yield List<MealRow>.from(rows);
+    yield* _controller.stream;
+  }
 
   @override
   Future<String> saveMeal(MealRow meal) async {
@@ -76,12 +80,20 @@ class FakeMealsRepo implements MealsRepo {
 
   @override
   Future<void> removeMeal(String mealId) async {
-    rows.removeWhere((MealRow row) => row.id == mealId);
+    final Iterable<MealRow> matches =
+    rows.where((MealRow r) => r.id == mealId);
+    if (matches.isNotEmpty) {
+      _removed[mealId] = matches.first;
+    }
+    rows.removeWhere((MealRow r) => r.id == mealId);
     _controller.add(List<MealRow>.from(rows));
   }
 
   @override
   Future<void> restoreMeal(String mealId) async {
+    final MealRow? row = _removed.remove(mealId);
+    if (row == null) return;
+    rows.add(row);
     _controller.add(List<MealRow>.from(rows));
   }
 
@@ -96,9 +108,9 @@ class FakeMealsRepo implements MealsRepo {
 
   @override
   Future<void> saveAlternatives(
-    String mealId,
-    List<RawAlternative> alternatives,
-  ) async {
+      String mealId,
+      List<RawAlternative> alternatives,
+      ) async {
     _alternatives[mealId] = List<RawAlternative>.from(alternatives);
     _alternativesController.add(List<RawAlternative>.from(alternatives));
   }
