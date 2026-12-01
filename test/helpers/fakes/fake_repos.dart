@@ -61,6 +61,15 @@ class FakeMealsRepo implements MealsRepo {
   @override
   Stream<List<MealRow>> watchTodayMeals() => _controller.stream;
 
+  /// Filters the held rows by day key, so a week test can seed several
+  /// days and assert the window rather than stubbing a whole stream.
+  @override
+  Stream<List<MealRow>> watchMealsForDays(List<String> dayKeys) =>
+      _controller.stream.map(
+        (List<MealRow> all) =>
+            all.where((MealRow row) => dayKeys.contains(row.dayKey)).toList(),
+      );
+
   @override
   Future<String> saveMeal(MealRow meal) async {
     rows.add(meal);
