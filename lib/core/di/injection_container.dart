@@ -7,7 +7,13 @@ import 'package:nesba_ai/core/firebase/goal_repo.dart';
 import 'package:nesba_ai/core/firebase/meals_repo.dart';
 import 'package:nesba_ai/core/firebase/pending_repos.dart';
 import 'package:nesba_ai/core/firebase/profile_repo.dart';
+import 'package:nesba_ai/features/auth/data/repos/firebase_auth_repo.dart';
+import 'package:nesba_ai/features/auth/data/repos/google_auth_strategy.dart';
 import 'package:nesba_ai/features/log/data/repos/log_repo.dart';
+import 'package:nesba_ai/features/onboarding/data/firebase_goal_reader.dart';
+import 'package:nesba_ai/features/onboarding/data/firebase_profile_repo.dart';
+import 'package:nesba_ai/features/onboarding/data/firebase_profile_writer.dart';
+import 'package:nesba_ai/features/onboarding/logic/profile_cubit.dart';
 import 'package:nesba_ai/features/log/data/repos/mock_log_repo.dart';
 import 'package:nesba_ai/features/log/logic/log_cubit.dart';
 import 'package:nesba_ai/features/login/logic/login_cubit.dart';
@@ -40,10 +46,30 @@ Future<void> _initCore() async {
     ..registerLazySingleton<AuthSession>(
       () => AuthSession(FirebaseAuth.instance),
     )
-    ..registerLazySingleton<AuthRepo>(PendingAuthRepo.new)
+    // The real repository: auth is wired, so the pending stub would now
+    // throw on a path the user can actually reach.
+    ..registerLazySingleton<GoogleAuthStrategy>(GoogleAuthStrategy.new)
+    ..registerLazySingleton<AuthRepo>(
+      () => FirebaseAuthRepo(sl<AuthSession>(), sl<GoogleAuthStrategy>()),
+    )
     ..registerLazySingleton<MealsRepo>(PendingMealsRepo.new)
     ..registerLazySingleton<GoalRepo>(PendingGoalRepo.new)
-    ..registerLazySingleton<ProfileRepository>(PendingProfileRepo.new);
+    ..registerLazySingleton<ProfileRepository>(
+      () => FirebaseProfileRepo(sl<AuthSession>()),
+    )
+    ..registerLazySingleton<FirebaseProfileWriter>(
+      () => FirebaseProfileWriter(sl<AuthSession>()),
+    )
+    ..registerLazySingleton<FirebaseGoalReader>(
+      () => FirebaseGoalReader(sl<AuthSession>()),
+    )
+    ..registerFactory<ProfileCubit>(
+      () => ProfileCubit(
+        sl<ProfileRepository>(),
+        sl<FirebaseProfileWriter>(),
+        sl<FirebaseGoalReader>(),
+      ),
+    );
 }
 
 Future<void> _initLog() async {
@@ -67,9 +93,9 @@ Future<void> _initSwaps() async {
 }
 
 Future<void> _initLogin() async {
-  sl.registerFactory<LoginCubit>(LoginCubit.new);
+  sl.registerFactory<LoginCubit>(() => LoginCubit(sl<AuthRepo>()));
 }
 
 Future<void> _initSignUp() async {
-  sl.registerFactory<SignUpCubit>(SignUpCubit.new);
+  sl.registerFactory<SignUpCubit>(() => SignUpCubit(sl<AuthRepo>()));
 }

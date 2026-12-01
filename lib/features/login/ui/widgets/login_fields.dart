@@ -80,7 +80,9 @@ class _PasswordFieldState extends State<_PasswordField> {
           onPressed: () => setState(() => _obscure = !_obscure),
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           icon: Icon(
-            _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+            _obscure
+                ? Icons.visibility_outlined
+                : Icons.visibility_off_outlined,
           ),
           // TODO(a11y): show/hide password semantics keys missing from deck.
         ),
