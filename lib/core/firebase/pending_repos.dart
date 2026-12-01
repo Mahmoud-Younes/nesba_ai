@@ -32,6 +32,10 @@ class PendingMealsRepo implements MealsRepo {
       throw UnimplementedError('meals track');
 
   @override
+  Stream<List<MealRow>> watchMealsForDays(List<String> dayKeys) =>
+      throw UnimplementedError('meals track');
+
+  @override
   Future<String> saveMeal(MealRow meal) =>
       throw UnimplementedError('meals track');
 
