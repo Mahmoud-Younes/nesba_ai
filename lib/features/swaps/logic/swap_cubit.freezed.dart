@@ -15,9 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$SwapState {
 
- bool get isLoading; List<Map<String, dynamic>> get swaps; Set<String> get bookmarked;/// Non-null marker for any load failure — the screen renders the
-/// err_server_* card while previous swaps stay visible (§2.8).
- String? get errorMsg;
+ bool get isLoading; List<RawAlternative> get rawAlternatives; List<SwapPair> get swaps; Set<String> get bookmarked; bool get allFilteredOut; SwapErrorKind? get errorKind; String? get errorMsg;
 /// Create a copy of SwapState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,20 +27,20 @@ $SwapStateCopyWith<SwapState> get copyWith => _$SwapStateCopyWithImpl<SwapState>
 @override
 bool operator ==(Object other) {
   final _this = this as SwapState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SwapState&&(identical(other.isLoading, _this.isLoading) || other.isLoading == _this.isLoading)&&const DeepCollectionEquality().equals(other.swaps, _this.swaps)&&const DeepCollectionEquality().equals(other.bookmarked, _this.bookmarked)&&(identical(other.errorMsg, _this.errorMsg) || other.errorMsg == _this.errorMsg));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SwapState&&(identical(other.isLoading, _this.isLoading) || other.isLoading == _this.isLoading)&&const DeepCollectionEquality().equals(other.rawAlternatives, _this.rawAlternatives)&&const DeepCollectionEquality().equals(other.swaps, _this.swaps)&&const DeepCollectionEquality().equals(other.bookmarked, _this.bookmarked)&&(identical(other.allFilteredOut, _this.allFilteredOut) || other.allFilteredOut == _this.allFilteredOut)&&(identical(other.errorKind, _this.errorKind) || other.errorKind == _this.errorKind)&&(identical(other.errorMsg, _this.errorMsg) || other.errorMsg == _this.errorMsg));
 }
 
 
 @override
 int get hashCode {
   final _this = this as SwapState;
-  return Object.hash(runtimeType,_this.isLoading,const DeepCollectionEquality().hash(_this.swaps),const DeepCollectionEquality().hash(_this.bookmarked),_this.errorMsg);
+  return Object.hash(runtimeType,_this.isLoading,const DeepCollectionEquality().hash(_this.rawAlternatives),const DeepCollectionEquality().hash(_this.swaps),const DeepCollectionEquality().hash(_this.bookmarked),_this.allFilteredOut,_this.errorKind,_this.errorMsg);
 }
 
 @override
 String toString() {
   final _this = this as SwapState;
-  return 'SwapState(isLoading: ${_this.isLoading}, swaps: ${_this.swaps}, bookmarked: ${_this.bookmarked}, errorMsg: ${_this.errorMsg})';
+  return 'SwapState(isLoading: ${_this.isLoading}, rawAlternatives: ${_this.rawAlternatives}, swaps: ${_this.swaps}, bookmarked: ${_this.bookmarked}, allFilteredOut: ${_this.allFilteredOut}, errorKind: ${_this.errorKind}, errorMsg: ${_this.errorMsg})';
 }
 
 
@@ -53,7 +51,7 @@ abstract mixin class $SwapStateCopyWith<$Res>  {
   factory $SwapStateCopyWith(SwapState value, $Res Function(SwapState) _then) = _$SwapStateCopyWithImpl;
 @useResult
 $Res call({
- bool isLoading, List<Map<String, dynamic>> swaps, Set<String> bookmarked, String? errorMsg
+ bool isLoading, List<RawAlternative> rawAlternatives, List<SwapPair> swaps, Set<String> bookmarked, bool allFilteredOut, SwapErrorKind? errorKind, String? errorMsg
 });
 
 
@@ -70,12 +68,15 @@ class _$SwapStateCopyWithImpl<$Res>
 
 /// Create a copy of SwapState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? isLoading = null,Object? swaps = null,Object? bookmarked = null,Object? errorMsg = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? isLoading = null,Object? rawAlternatives = null,Object? swaps = null,Object? bookmarked = null,Object? allFilteredOut = null,Object? errorKind = freezed,Object? errorMsg = freezed,}) {
   return _then(SwapState(
 isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
-as bool,swaps: null == swaps ? _self.swaps : swaps // ignore: cast_nullable_to_non_nullable
-as List<Map<String, dynamic>>,bookmarked: null == bookmarked ? _self.bookmarked : bookmarked // ignore: cast_nullable_to_non_nullable
-as Set<String>,errorMsg: freezed == errorMsg ? _self.errorMsg : errorMsg // ignore: cast_nullable_to_non_nullable
+as bool,rawAlternatives: null == rawAlternatives ? _self.rawAlternatives : rawAlternatives // ignore: cast_nullable_to_non_nullable
+as List<RawAlternative>,swaps: null == swaps ? _self.swaps : swaps // ignore: cast_nullable_to_non_nullable
+as List<SwapPair>,bookmarked: null == bookmarked ? _self.bookmarked : bookmarked // ignore: cast_nullable_to_non_nullable
+as Set<String>,allFilteredOut: null == allFilteredOut ? _self.allFilteredOut : allFilteredOut // ignore: cast_nullable_to_non_nullable
+as bool,errorKind: freezed == errorKind ? _self.errorKind : errorKind // ignore: cast_nullable_to_non_nullable
+as SwapErrorKind?,errorMsg: freezed == errorMsg ? _self.errorMsg : errorMsg // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -161,10 +162,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool isLoading,  List<Map<String, dynamic>> swaps,  Set<String> bookmarked,  String? errorMsg)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool isLoading,  List<RawAlternative> rawAlternatives,  List<SwapPair> swaps,  Set<String> bookmarked,  bool allFilteredOut,  SwapErrorKind? errorKind,  String? errorMsg)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SwapState() when $default != null:
-return $default(_that.isLoading,_that.swaps,_that.bookmarked,_that.errorMsg);case _:
+return $default(_that.isLoading,_that.rawAlternatives,_that.swaps,_that.bookmarked,_that.allFilteredOut,_that.errorKind,_that.errorMsg);case _:
   return orElse();
 
 }
@@ -182,10 +183,10 @@ return $default(_that.isLoading,_that.swaps,_that.bookmarked,_that.errorMsg);cas
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool isLoading,  List<Map<String, dynamic>> swaps,  Set<String> bookmarked,  String? errorMsg)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool isLoading,  List<RawAlternative> rawAlternatives,  List<SwapPair> swaps,  Set<String> bookmarked,  bool allFilteredOut,  SwapErrorKind? errorKind,  String? errorMsg)  $default,) {final _that = this;
 switch (_that) {
 case _SwapState():
-return $default(_that.isLoading,_that.swaps,_that.bookmarked,_that.errorMsg);case _:
+return $default(_that.isLoading,_that.rawAlternatives,_that.swaps,_that.bookmarked,_that.allFilteredOut,_that.errorKind,_that.errorMsg);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -202,10 +203,10 @@ return $default(_that.isLoading,_that.swaps,_that.bookmarked,_that.errorMsg);cas
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool isLoading,  List<Map<String, dynamic>> swaps,  Set<String> bookmarked,  String? errorMsg)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool isLoading,  List<RawAlternative> rawAlternatives,  List<SwapPair> swaps,  Set<String> bookmarked,  bool allFilteredOut,  SwapErrorKind? errorKind,  String? errorMsg)?  $default,) {final _that = this;
 switch (_that) {
 case _SwapState() when $default != null:
-return $default(_that.isLoading,_that.swaps,_that.bookmarked,_that.errorMsg);case _:
+return $default(_that.isLoading,_that.rawAlternatives,_that.swaps,_that.bookmarked,_that.allFilteredOut,_that.errorKind,_that.errorMsg);case _:
   return null;
 
 }
@@ -217,12 +218,19 @@ return $default(_that.isLoading,_that.swaps,_that.bookmarked,_that.errorMsg);cas
 
 
 class _SwapState implements SwapState {
-  const _SwapState({this.isLoading = false,  List<Map<String, dynamic>> swaps = const <Map<String, dynamic>>[],  Set<String> bookmarked = const <String>{}, this.errorMsg}): _swaps = swaps,_bookmarked = bookmarked;
+  const _SwapState({this.isLoading = false,  List<RawAlternative> rawAlternatives = const <RawAlternative>[],  List<SwapPair> swaps = const <SwapPair>[],  Set<String> bookmarked = const <String>{}, this.allFilteredOut = false, this.errorKind, this.errorMsg}): _rawAlternatives = rawAlternatives,_swaps = swaps,_bookmarked = bookmarked;
   
 
 @override@JsonKey() final  bool isLoading;
- final  List<Map<String, dynamic>> _swaps;
-@override@JsonKey() List<Map<String, dynamic>> get swaps {
+ final  List<RawAlternative> _rawAlternatives;
+@override@JsonKey() List<RawAlternative> get rawAlternatives {
+  if (_rawAlternatives is EqualUnmodifiableListView) return _rawAlternatives;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_rawAlternatives);
+}
+
+ final  List<SwapPair> _swaps;
+@override@JsonKey() List<SwapPair> get swaps {
   if (_swaps is EqualUnmodifiableListView) return _swaps;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_swaps);
@@ -235,8 +243,8 @@ class _SwapState implements SwapState {
   return EqualUnmodifiableSetView(_bookmarked);
 }
 
-/// Non-null marker for any load failure — the screen renders the
-/// err_server_* card while previous swaps stay visible (§2.8).
+@override@JsonKey() final  bool allFilteredOut;
+@override final  SwapErrorKind? errorKind;
 @override final  String? errorMsg;
 
 /// Create a copy of SwapState
@@ -249,18 +257,18 @@ _$SwapStateCopyWith<_SwapState> get copyWith => __$SwapStateCopyWithImpl<_SwapSt
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SwapState&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&const DeepCollectionEquality().equals(other.swaps, _swaps)&&const DeepCollectionEquality().equals(other.bookmarked, _bookmarked)&&(identical(other.errorMsg, errorMsg) || other.errorMsg == errorMsg));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SwapState&&(identical(other.isLoading, isLoading) || other.isLoading == isLoading)&&const DeepCollectionEquality().equals(other.rawAlternatives, _rawAlternatives)&&const DeepCollectionEquality().equals(other.swaps, _swaps)&&const DeepCollectionEquality().equals(other.bookmarked, _bookmarked)&&(identical(other.allFilteredOut, allFilteredOut) || other.allFilteredOut == allFilteredOut)&&(identical(other.errorKind, errorKind) || other.errorKind == errorKind)&&(identical(other.errorMsg, errorMsg) || other.errorMsg == errorMsg));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,isLoading,const DeepCollectionEquality().hash(_swaps),const DeepCollectionEquality().hash(_bookmarked),errorMsg);
+    return Object.hash(runtimeType,isLoading,const DeepCollectionEquality().hash(_rawAlternatives),const DeepCollectionEquality().hash(_swaps),const DeepCollectionEquality().hash(_bookmarked),allFilteredOut,errorKind,errorMsg);
 }
 
 @override
 String toString() {
-    return 'SwapState(isLoading: $isLoading, swaps: $swaps, bookmarked: $bookmarked, errorMsg: $errorMsg)';
+    return 'SwapState(isLoading: $isLoading, rawAlternatives: $rawAlternatives, swaps: $swaps, bookmarked: $bookmarked, allFilteredOut: $allFilteredOut, errorKind: $errorKind, errorMsg: $errorMsg)';
 }
 
 
@@ -271,7 +279,7 @@ abstract mixin class _$SwapStateCopyWith<$Res> implements $SwapStateCopyWith<$Re
   factory _$SwapStateCopyWith(_SwapState value, $Res Function(_SwapState) _then) = __$SwapStateCopyWithImpl;
 @override @useResult
 $Res call({
- bool isLoading, List<Map<String, dynamic>> swaps, Set<String> bookmarked, String? errorMsg
+ bool isLoading, List<RawAlternative> rawAlternatives, List<SwapPair> swaps, Set<String> bookmarked, bool allFilteredOut, SwapErrorKind? errorKind, String? errorMsg
 });
 
 
@@ -288,12 +296,15 @@ class __$SwapStateCopyWithImpl<$Res>
 
 /// Create a copy of SwapState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? isLoading = null,Object? swaps = null,Object? bookmarked = null,Object? errorMsg = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? isLoading = null,Object? rawAlternatives = null,Object? swaps = null,Object? bookmarked = null,Object? allFilteredOut = null,Object? errorKind = freezed,Object? errorMsg = freezed,}) {
   return _then(_SwapState(
 isLoading: null == isLoading ? _self.isLoading : isLoading // ignore: cast_nullable_to_non_nullable
-as bool,swaps: null == swaps ? _self._swaps : swaps // ignore: cast_nullable_to_non_nullable
-as List<Map<String, dynamic>>,bookmarked: null == bookmarked ? _self._bookmarked : bookmarked // ignore: cast_nullable_to_non_nullable
-as Set<String>,errorMsg: freezed == errorMsg ? _self.errorMsg : errorMsg // ignore: cast_nullable_to_non_nullable
+as bool,rawAlternatives: null == rawAlternatives ? _self._rawAlternatives : rawAlternatives // ignore: cast_nullable_to_non_nullable
+as List<RawAlternative>,swaps: null == swaps ? _self._swaps : swaps // ignore: cast_nullable_to_non_nullable
+as List<SwapPair>,bookmarked: null == bookmarked ? _self._bookmarked : bookmarked // ignore: cast_nullable_to_non_nullable
+as Set<String>,allFilteredOut: null == allFilteredOut ? _self.allFilteredOut : allFilteredOut // ignore: cast_nullable_to_non_nullable
+as bool,errorKind: freezed == errorKind ? _self.errorKind : errorKind // ignore: cast_nullable_to_non_nullable
+as SwapErrorKind?,errorMsg: freezed == errorMsg ? _self.errorMsg : errorMsg // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

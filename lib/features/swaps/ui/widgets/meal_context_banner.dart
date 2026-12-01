@@ -37,11 +37,7 @@ class MealContextBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.restaurant,
-            size: 16.r,
-            color: scheme.onPrimaryContainer,
-          ),
+          Icon(Icons.restaurant, size: 16.r, color: scheme.onPrimaryContainer),
           SizedBox(width: 8.w),
           Expanded(
             child: TextApp(
