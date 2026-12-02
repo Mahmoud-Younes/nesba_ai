@@ -61,18 +61,20 @@ class ReviewCubit extends Cubit<ReviewState> {
       final WeekSummary week = await weekFuture;
       _hasLoaded = true;
       appLog('review loaded: ${meals.length} meals, ${week.days.length} days');
-      emit(state.copyWith(
-        isLoading: false,
-        errorMessage: null,
-        summary: summary,
-        week: week,
-        macros: (
-        protein: (summary['protein'] as num? ?? 0).toInt(),
-        carbs: (summary['carbs'] as num? ?? 0).toInt(),
-        fat: (summary['fat'] as num? ?? 0).toInt(),
+      emit(
+        state.copyWith(
+          isLoading: false,
+          errorMessage: null,
+          summary: summary,
+          week: week,
+          macros: (
+            protein: (summary['protein'] as num? ?? 0).toInt(),
+            carbs: (summary['carbs'] as num? ?? 0).toInt(),
+            fat: (summary['fat'] as num? ?? 0).toInt(),
+          ),
+          meals: meals,
         ),
-        meals: meals,
-      ));
+      );
     } on Exception catch (error) {
       // states §1.5 review-day: error card + retry, previous cache stays.
       AppLogger.error('review load failed', error);
@@ -94,16 +96,18 @@ class ReviewCubit extends Cubit<ReviewState> {
   /// returns if the server rejects the delete.
   Future<void> removeMeal(String mealId) async {
     final int index = state.meals.indexWhere(
-          (Map<String, dynamic> m) => m['id'] == mealId,
+      (Map<String, dynamic> m) => m['id'] == mealId,
     );
     if (index < 0) return;
     final Map<String, dynamic> row = state.meals[index];
     _pendingUndo = (id: mealId, row: row, index: index);
 
-    emit(_withMeals(
-      state,
-      List.of(state.meals)..removeAt(index),
-    ).copyWith(writeError: null));
+    emit(
+      _withMeals(
+        state,
+        List.of(state.meals)..removeAt(index),
+      ).copyWith(writeError: null),
+    );
 
     try {
       await _repo.removeMeal(mealId);
@@ -136,14 +140,11 @@ class ReviewCubit extends Cubit<ReviewState> {
 
   // Deletes move the day total with the list — ring, status row and today's
   // chart bar stay on the same truth as the rows (§3.1).
-  ReviewState _withMeals(
-      ReviewState base,
-      List<Map<String, dynamic>> meals,
-      ) {
+  ReviewState _withMeals(ReviewState base, List<Map<String, dynamic>> meals) {
     final int consumed = meals.fold<int>(
       0,
-          (int sum, Map<String, dynamic> row) =>
-      sum + ((row['kcal'] as num? ?? 0).toInt()),
+      (int sum, Map<String, dynamic> row) =>
+          sum + ((row['kcal'] as num? ?? 0).toInt()),
     );
     final Map<String, dynamic>? summary = base.summary == null
         ? null
@@ -167,7 +168,7 @@ class ReviewCubit extends Cubit<ReviewState> {
   Future<void> retrySync(Map<String, dynamic> meal) async {
     final String id = meal['id'] as String? ?? '';
     final int index = state.meals.indexWhere(
-          (Map<String, dynamic> m) => m['id'] == id,
+      (Map<String, dynamic> m) => m['id'] == id,
     );
     if (index < 0 || state.meals[index]['sync'] != 'failed') return;
     _patchRow(id, sync: 'pending');
@@ -178,7 +179,7 @@ class ReviewCubit extends Cubit<ReviewState> {
   void _patchRow(String id, {required String sync}) {
     final List<Map<String, dynamic>> meals = List.of(state.meals);
     final int index = meals.indexWhere(
-          (Map<String, dynamic> m) => m['id'] == id,
+      (Map<String, dynamic> m) => m['id'] == id,
     );
     if (index < 0) return;
     meals[index] = Map<String, dynamic>.of(meals[index])..['sync'] = sync;

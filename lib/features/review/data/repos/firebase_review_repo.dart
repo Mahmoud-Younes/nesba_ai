@@ -31,8 +31,10 @@ class FirebaseReviewRepo implements ReviewRepo {
   Future<Map<String, dynamic>> todaySummary() async {
     final List<MealRow> rows = await _meals.watchTodayMeals().first;
     final GoalValue goal = await _goals.readGoal();
-    final int consumed =
-    rows.fold<int>(0, (int sum, MealRow r) => sum + r.kcal);
+    final int consumed = rows.fold<int>(
+      0,
+      (int sum, MealRow r) => sum + r.kcal,
+    );
     return <String, dynamic>{
       'consumed': consumed,
       'goal': goal.isUnset ? 0 : goal.kcal!,

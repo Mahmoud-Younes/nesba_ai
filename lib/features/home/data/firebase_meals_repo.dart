@@ -53,8 +53,9 @@ class FirebaseMealsRepo implements MealsRepo {
     final DocumentReference<Map<String, dynamic>> ref = _meals.doc(mealId);
     try {
       // Read from the server, not the cache: restore must use real data.
-      final DocumentSnapshot<Map<String, dynamic>> snap =
-      await ref.get(const GetOptions(source: Source.server));
+      final DocumentSnapshot<Map<String, dynamic>> snap = await ref.get(
+        const GetOptions(source: Source.server),
+      );
       if (!snap.exists) {
         throw const MealWriteException(AppError.unknown);
       }
@@ -84,13 +85,14 @@ class FirebaseMealsRepo implements MealsRepo {
 
   @override
   Future<void> saveAlternatives(
-      String mealId,
-      List<RawAlternative> alternatives,
-      ) async {
+    String mealId,
+    List<RawAlternative> alternatives,
+  ) async {
     try {
       await _meals.doc(mealId).update(<String, dynamic>{
-        FirestoreSchema.alternativesField:
-        alternatives.map((RawAlternative a) => a.toMap()).toList(),
+        FirestoreSchema.alternativesField: alternatives
+            .map((RawAlternative a) => a.toMap())
+            .toList(),
       });
     } on FirebaseException catch (e) {
       throw MealWriteException(appErrorFromFirestoreCode(e.code));
@@ -98,13 +100,13 @@ class FirebaseMealsRepo implements MealsRepo {
   }
 
   @override
-  Stream<List<RawAlternative>> watchAlternatives(String mealId) =>
-      _meals.doc(mealId).snapshots().map(
-            (DocumentSnapshot<Map<String, dynamic>> snap) {
-          if (!snap.exists) return const <RawAlternative>[];
-          return MealRow.fromDoc(snap).alternatives;
-        },
-      );
+  Stream<List<RawAlternative>> watchAlternatives(String mealId) => _meals
+      .doc(mealId)
+      .snapshots()
+      .map((DocumentSnapshot<Map<String, dynamic>> snap) {
+        if (!snap.exists) return const <RawAlternative>[];
+        return MealRow.fromDoc(snap).alternatives;
+      });
 
   // ---- Owned by the log feature (task 5, Person 2) ----
 
@@ -120,8 +122,9 @@ class FirebaseMealsRepo implements MealsRepo {
   @override
   Future<void> retryWrite(String mealId) async {
     final DocumentReference<Map<String, dynamic>> ref = _meals.doc(mealId);
-    final DocumentSnapshot<Map<String, dynamic>> snap =
-    await ref.get(const GetOptions(source: Source.server));
+    final DocumentSnapshot<Map<String, dynamic>> snap = await ref.get(
+      const GetOptions(source: Source.server),
+    );
     if (!snap.exists) throw const MealWriteException(AppError.unknown);
     try {
       await ref.update(<String, dynamic>{
@@ -131,9 +134,12 @@ class FirebaseMealsRepo implements MealsRepo {
         FirestoreSchema.syncField: FirestoreSchema.syncOk,
       });
     } on FirebaseException catch (e) {
-      await ref.update(<String, dynamic>{
-        FirestoreSchema.syncField: FirestoreSchema.syncFailed,
-      }).catchError((_) {});
+      await ref
+          .update(<String, dynamic>{
+            FirestoreSchema.syncField: FirestoreSchema.syncFailed,
+          })
+          .catchError((_) {});
       throw MealWriteException(appErrorFromFirestoreCode(e.code));
     }
-  }}
+  }
+}

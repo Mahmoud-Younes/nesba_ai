@@ -34,24 +34,28 @@ void main() {
       now.subtract(const Duration(days: 1)),
     );
 
-    await meals.saveMeal(MealRow(
-      id: 'today_meal',
-      name: 'today',
-      type: 'lunch',
-      kcal: 500,
-      loggedAt: now,
-      dayKey: today,
-      timeText: '12:00',
-    ));
-    await meals.saveMeal(MealRow(
-      id: 'yesterday_meal',
-      name: 'yesterday',
-      type: 'lunch',
-      kcal: 300,
-      loggedAt: now.subtract(const Duration(days: 1)),
-      dayKey: yesterdayKey,
-      timeText: '12:00',
-    ));
+    await meals.saveMeal(
+      MealRow(
+        id: 'today_meal',
+        name: 'today',
+        type: 'lunch',
+        kcal: 500,
+        loggedAt: now,
+        dayKey: today,
+        timeText: '12:00',
+      ),
+    );
+    await meals.saveMeal(
+      MealRow(
+        id: 'yesterday_meal',
+        name: 'yesterday',
+        type: 'lunch',
+        kcal: 300,
+        loggedAt: now.subtract(const Duration(days: 1)),
+        dayKey: yesterdayKey,
+        timeText: '12:00',
+      ),
+    );
 
     final WeekSummary week = await repo.weekSummary();
     expect(week.days.length, 7);

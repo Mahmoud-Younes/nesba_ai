@@ -53,11 +53,11 @@ class FakeMealsRepo implements MealsRepo {
   final List<MealRow> rows = <MealRow>[];
   final Map<String, MealRow> _removed = <String, MealRow>{};
   final Map<String, List<RawAlternative>> _alternatives =
-  <String, List<RawAlternative>>{};
+      <String, List<RawAlternative>>{};
   final StreamController<List<MealRow>> _controller =
-  StreamController<List<MealRow>>.broadcast();
+      StreamController<List<MealRow>>.broadcast();
   final StreamController<List<RawAlternative>> _alternativesController =
-  StreamController<List<RawAlternative>>.broadcast();
+      StreamController<List<RawAlternative>>.broadcast();
 
   @override
   Stream<List<MealRow>> watchTodayMeals() async* {
@@ -72,10 +72,11 @@ class FakeMealsRepo implements MealsRepo {
   Stream<List<MealRow>> watchMealsForDays(List<String> dayKeys) async* {
     yield rows.where((MealRow r) => dayKeys.contains(r.dayKey)).toList();
     yield* _controller.stream.map(
-          (List<MealRow> all) =>
+      (List<MealRow> all) =>
           all.where((MealRow r) => dayKeys.contains(r.dayKey)).toList(),
     );
   }
+
   @override
   Future<String> saveMeal(MealRow meal) async {
     rows.add(meal);
@@ -91,8 +92,7 @@ class FakeMealsRepo implements MealsRepo {
 
   @override
   Future<void> removeMeal(String mealId) async {
-    final Iterable<MealRow> matches =
-    rows.where((MealRow r) => r.id == mealId);
+    final Iterable<MealRow> matches = rows.where((MealRow r) => r.id == mealId);
     if (matches.isNotEmpty) {
       _removed[mealId] = matches.first;
     }
@@ -119,9 +119,9 @@ class FakeMealsRepo implements MealsRepo {
 
   @override
   Future<void> saveAlternatives(
-      String mealId,
-      List<RawAlternative> alternatives,
-      ) async {
+    String mealId,
+    List<RawAlternative> alternatives,
+  ) async {
     _alternatives[mealId] = List<RawAlternative>.from(alternatives);
     _alternativesController.add(List<RawAlternative>.from(alternatives));
   }

@@ -19,7 +19,7 @@ class MockReviewRepo implements ReviewRepo {
   // Removed rows keyed by id, with their original position, so undo puts
   // the row back in the same slot.
   final Map<String, ({int index, Map<String, dynamic> row})> _removed =
-  <String, ({int index, Map<String, dynamic> row})>{};
+      <String, ({int index, Map<String, dynamic> row})>{};
 
   @override
   Future<List<Map<String, dynamic>>> todayMeals() async {
@@ -48,10 +48,11 @@ class MockReviewRepo implements ReviewRepo {
   @override
   Future<void> removeMeal(String mealId) async {
     if (failWrites) throw const MealWriteException(AppError.network);
-    final List<Map<String, dynamic>> rows =
-    MockTodayDataSource.instance.todayMeals();
-    final int index =
-    rows.indexWhere((Map<String, dynamic> r) => r['id'] == mealId);
+    final List<Map<String, dynamic>> rows = MockTodayDataSource.instance
+        .todayMeals();
+    final int index = rows.indexWhere(
+      (Map<String, dynamic> r) => r['id'] == mealId,
+    );
     if (index < 0) throw const MealWriteException(AppError.unknown);
     _removed[mealId] = (index: index, row: rows[index]);
     MockTodayDataSource.instance.removeMeal(mealId);
@@ -60,8 +61,9 @@ class MockReviewRepo implements ReviewRepo {
   @override
   Future<void> restoreMeal(String mealId) async {
     if (failWrites) throw const MealWriteException(AppError.network);
-    final ({int index, Map<String, dynamic> row})? saved =
-    _removed.remove(mealId);
+    final ({int index, Map<String, dynamic> row})? saved = _removed.remove(
+      mealId,
+    );
     if (saved == null) throw const MealWriteException(AppError.unknown);
     MockTodayDataSource.instance.insertMeal(saved.index, saved.row);
   }
