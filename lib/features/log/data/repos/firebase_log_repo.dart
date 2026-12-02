@@ -100,7 +100,7 @@ class FirebaseLogRepo implements LogRepo {
     final MealRow meal = MealRow(
       id: mealId,
       name: result.descriptionEcho,
-      type: 'breakfast',
+      type: result.mealType ?? MealRow.typeFor(loggedAt, result.kcal),
       kcal: result.kcal,
       loggedAt: loggedAt,
       dayKey: MealRow.dayKeyFor(loggedAt),

@@ -28,6 +28,29 @@ String mealTypeLabelKey(MealType type) {
   };
 }
 
+/// The meal time in the phone's own clock style: 24-hour when the device is
+/// set to it, otherwise 12-hour with am/pm («ص»/«م» in Arabic). Western
+/// digits, like the kcal values beside it.
+String formatMealTime(BuildContext context, DateTime time) {
+  final String minutes = time.minute.toString().padLeft(2, '0');
+  if (MediaQuery.alwaysUse24HourFormatOf(context)) {
+    return '${time.hour.toString().padLeft(2, '0')}:$minutes';
+  }
+  final bool isArabic = Localizations.localeOf(context).languageCode == 'ar';
+  final bool isPm = time.hour >= 12;
+  final int hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
+  final String suffix = isArabic ? (isPm ? 'م' : 'ص') : (isPm ? 'PM' : 'AM');
+  return '$hour:$minutes $suffix';
+}
+
+/// Row time text: the phone-formatted time when the row carries its
+/// timestamp, else the precomputed string.
+String mealRowTime(BuildContext context, Map<String, dynamic> row) {
+  final Object? loggedAt = row['loggedAt'];
+  if (loggedAt is DateTime) return formatMealTime(context, loggedAt);
+  return row['time'] as String? ?? '';
+}
+
 /// «فطار · 8:15 ص» — meal label + FSI-isolated time path (states §3.3).
 String mealSubLine(BuildContext context, MealType type, String timeText) {
   return '${context.translate(mealTypeLabelKey(type))} · \u2068$timeText\u2069';

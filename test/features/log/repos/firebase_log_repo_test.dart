@@ -270,6 +270,7 @@ void main() {
       'type': 'breakfast',
       'kcal': 350,
       'time': '08:15',
+      'loggedAt': loggedAt,
       'sync': 'ok',
       'groupKey': 'today',
     });
@@ -313,7 +314,8 @@ void main() {
     expect(savedMeal.loggedAt, DateTime(2026, 11, 29, 12, 30));
     expect(savedMeal.timeText, '12:30');
     expect(savedMeal.sync, FirestoreSchema.syncPending);
-    expect(savedMeal.type, 'breakfast');
+    // 12:30 and 520 kcal: estimated from the clock, not hardcoded.
+    expect(savedMeal.type, 'lunch');
     expect(savedMeal.proteinG, 32);
     expect(savedMeal.carbsG, 61);
     expect(savedMeal.fatG, 13);

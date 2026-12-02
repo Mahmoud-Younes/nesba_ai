@@ -65,6 +65,7 @@ class FirebaseReviewRepo implements ReviewRepo {
     'type': row.type,
     'kcal': row.kcal,
     'time': row.timeText,
+    'loggedAt': row.loggedAt,
     'sync': row.sync,
     'groupKey': 'today',
   };

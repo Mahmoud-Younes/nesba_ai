@@ -23,8 +23,16 @@ class AiAnalysisDto {
       'advice': Schema.string(),
       'verdictWhy': Schema.string(),
       'alternatives': Schema.array(items: _alternativeSchema, maxItems: 3),
+      'mealType': Schema.enumString(enumValues: mealTypes),
     },
   );
+
+  static const List<String> mealTypes = <String>[
+    'breakfast',
+    'lunch',
+    'dinner',
+    'snack',
+  ];
 
   static final Schema _mealItemSchema = Schema.object(
     properties: <String, Schema>{
@@ -86,6 +94,10 @@ class AiAnalysisDto {
         advice: _string(decoded, 'advice'),
         verdictWhy: _string(decoded, 'verdictWhy'),
         alternatives: alternatives,
+        // Lenient: a missing or unknown value never fails the analysis.
+        mealType: mealTypes.contains(decoded['mealType'])
+            ? decoded['mealType'] as String
+            : null,
       );
     } on FormatException {
       rethrow;

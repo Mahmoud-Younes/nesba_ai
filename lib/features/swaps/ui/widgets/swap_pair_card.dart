@@ -34,6 +34,7 @@ class SwapPairCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final int savings = (pair['savings'] as num? ?? 0).toInt();
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -63,14 +64,15 @@ class SwapPairCard extends StatelessWidget {
                     TextApp(
                       // Per-pair delta through the deck's {value} key — the
                       // "~" drops out because the mock ships an exact number.
+                      // A heavier alternative (more filling pick) reads as
+                      // "Adds N kcal" instead of a negative saving.
                       text: context
-                          .translate(LangKeys.savingsLine)
-                          .replaceAll(
-                            '{value}',
-                            formatCalories(
-                              (pair['savings'] as num? ?? 0).toInt(),
-                            ),
+                          .translate(
+                            savings < 0
+                                ? LangKeys.addsLine
+                                : LangKeys.savingsLine,
                           )
+                          .replaceAll('{value}', formatCalories(savings.abs()))
                           .replaceAll('~', ''),
                       theme: context.textStyle.copyWith(
                         fontSize: 14.sp,

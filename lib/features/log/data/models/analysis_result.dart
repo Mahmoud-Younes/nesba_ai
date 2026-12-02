@@ -15,6 +15,7 @@ class AnalysisResult {
     required this.advice,
     required this.verdictWhy,
     this.alternatives = const <RawAlternative>[],
+    this.mealType,
   });
 
   final String descriptionEcho;
@@ -28,6 +29,11 @@ class AnalysisResult {
   final String verdictWhy;
   final List<RawAlternative> alternatives;
 
+  /// Model's call on which meal this is — breakfast, lunch, dinner or snack —
+  /// from the time it was logged and the food itself. Null when the model
+  /// left it out; the save then falls back to a clock-based estimate.
+  final String? mealType;
+
   AnalysisResult copyWith({
     String? descriptionEcho,
     int? kcal,
@@ -39,6 +45,7 @@ class AnalysisResult {
     String? advice,
     String? verdictWhy,
     List<RawAlternative>? alternatives,
+    String? mealType,
   }) {
     return AnalysisResult(
       descriptionEcho: descriptionEcho ?? this.descriptionEcho,
@@ -51,6 +58,7 @@ class AnalysisResult {
       advice: advice ?? this.advice,
       verdictWhy: verdictWhy ?? this.verdictWhy,
       alternatives: alternatives ?? this.alternatives,
+      mealType: mealType ?? this.mealType,
     );
   }
 }

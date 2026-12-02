@@ -42,6 +42,28 @@ class MealRow {
   final int carbsG;
   final int fatG;
 
+  /// Estimated meal type from the clock and the size of the meal. Time of
+  /// day decides breakfast, lunch or dinner; a small meal or one eaten
+  /// between meals or late at night counts as a snack.
+  static String typeFor(DateTime time, int kcal) {
+    if (kcal > 0 && kcal <= 200) return 'snack';
+    final int minutes = time.hour * 60 + time.minute;
+    if (minutes >= 5 * 60 && minutes < 11 * 60) return 'breakfast';
+    if (minutes >= 11 * 60 && minutes < 16 * 60) return 'lunch';
+    if (minutes >= 18 * 60 && minutes < 23 * 60) return 'dinner';
+    return 'snack';
+  }
+
+  static const List<String> _knownTypes = <String>[
+    'breakfast',
+    'lunch',
+    'dinner',
+    'snack',
+  ];
+
+  static String? _storedType(Object? value) =>
+      value is String && _knownTypes.contains(value) ? value : null;
+
   /// The day bucket is stored at write time in the user's local calendar.
   static String dayKeyFor(DateTime local) =>
       DateFormat('yyyy-MM-dd').format(local);
@@ -78,7 +100,12 @@ class MealRow {
     return MealRow(
       id: doc.id,
       name: data[FirestoreSchema.nameField] as String? ?? '',
-      type: data[FirestoreSchema.typeField] as String? ?? 'breakfast',
+      type:
+          _storedType(data[FirestoreSchema.typeField]) ??
+          typeFor(
+            loggedAt,
+            (data[FirestoreSchema.kcalField] as num? ?? 0).round(),
+          ),
       kcal: (data[FirestoreSchema.kcalField] as num? ?? 0).round(),
       loggedAt: loggedAt,
       dayKey:
