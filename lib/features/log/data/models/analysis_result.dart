@@ -1,7 +1,7 @@
 import 'package:nesba_ai/core/firebase/meal_alternatives.dart';
 import 'package:nesba_ai/features/log/data/models/meal_item.dart';
 
-enum VerdictLevel { balanced, acceptable, lighten }
+enum VerdictLevel { balanced, acceptable, lighten, eatMore }
 
 class AnalysisResult {
   const AnalysisResult({

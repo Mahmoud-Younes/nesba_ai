@@ -90,7 +90,8 @@ class GeminiMealAnalyzer {
     return '''
 Analyze the meal description below. Return only JSON matching the supplied response schema.
 Write all human-readable strings in $language.
-Estimate total calories, macronutrients, and the listed food items. Use verdict "balanced", "acceptable", or "lighten" and provide concise advice and reasoning.
+Estimate total calories, macronutrients, and the listed food items. Use verdict "balanced", "acceptable", "lighten" (too heavy, rich, or high in calories, fat, or sugar), or "eatMore" (too light or small to be a satisfying meal, so the person could eat more) and provide concise advice and reasoning.
+When the verdict is "lighten", make the alternatives lighter than the meal; when it is "eatMore", make them more filling and substantial; otherwise offer comparable options.
 Return exactly three alternative meals in the alternatives array, preserving the order you generate. Each alternative must have name, type, kcal, protein, and contains. Always include contains; use an empty array when none of these categories apply: gluten, dairy, eggs, tree_nuts, peanuts, sesame, fish, shellfish, soy. Do not omit an alternative because contains is empty.
 The user's selected restriction categories are: ${restrictionList.isEmpty ? 'none' : restrictionList}. Use this context when identifying contains values.
 The user's stated preference is: $statedPreference This preference is unverified and is not a health restriction.

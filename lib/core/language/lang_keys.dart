@@ -49,6 +49,7 @@ class LangKeys {
   static const String verdict1 = 'verdict_1';
   static const String verdict2 = 'verdict_2';
   static const String verdict3 = 'verdict_3';
+  static const String verdict4 = 'verdict_4';
   static const String verdictWhy = 'verdict_why';
   static const String estimateChip = 'estimate_chip';
   static const String confidenceHigh = 'confidence_high';
@@ -68,6 +69,7 @@ class LangKeys {
   static const String macrosRow = 'macros_row';
   static const String adviceLabel = 'advice_label';
   static const String lighterSwapCta = 'lighter_swap_cta';
+  static const String heartierSwapCta = 'heartier_swap_cta';
   static const String editDescription = 'edit_description';
   static const String reAnalyze = 're_analyze';
   static const String saveCta = 'save_cta';

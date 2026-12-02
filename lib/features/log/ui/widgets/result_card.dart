@@ -77,6 +77,8 @@ class ResultCard extends StatelessWidget {
         return Verdict.acceptable;
       case VerdictLevel.lighten:
         return Verdict.lighten;
+      case VerdictLevel.eatMore:
+        return Verdict.eatMore;
     }
   }
 
@@ -236,7 +238,11 @@ class ResultCard extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   child: TextApp(
-                    text: context.translate(LangKeys.lighterSwapCta),
+                    text: context.translate(
+                      result.verdict == VerdictLevel.eatMore
+                          ? LangKeys.heartierSwapCta
+                          : LangKeys.lighterSwapCta,
+                    ),
                     theme: context.textStyle.copyWith(
                       fontSize: 14.sp,
                       fontWeight: FontWeightHelper.semiBold,

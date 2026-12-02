@@ -6,8 +6,8 @@ import 'package:nesba_ai/core/language/lang_keys.dart';
 import 'package:nesba_ai/core/style/fonts/font_weight_helper.dart';
 import 'package:nesba_ai/core/style/theme/app_radius.dart';
 
-/// Meal verdict levels mapped to copy-deck keys verdict_1..3.
-enum Verdict { balanced, acceptable, lighten }
+/// Meal verdict levels mapped to copy-deck keys verdict_1..4.
+enum Verdict { balanced, acceptable, lighten, eatMore }
 
 class VerdictChip extends StatelessWidget {
   const VerdictChip({required this.verdict, this.onTap, super.key});
@@ -22,6 +22,8 @@ class VerdictChip extends StatelessWidget {
         return context.translate(LangKeys.verdict2);
       case Verdict.lighten:
         return context.translate(LangKeys.verdict3);
+      case Verdict.eatMore:
+        return context.translate(LangKeys.verdict4);
     }
   }
 
@@ -33,6 +35,8 @@ class VerdictChip extends StatelessWidget {
         return (scheme.secondaryContainer, scheme.onSecondaryContainer);
       case Verdict.lighten:
         return (scheme.tertiaryContainer, scheme.onTertiaryContainer);
+      case Verdict.eatMore:
+        return (scheme.secondaryContainer, scheme.onSecondaryContainer);
     }
   }
 
@@ -44,6 +48,8 @@ class VerdictChip extends StatelessWidget {
         return Icons.info_outline;
       case Verdict.lighten:
         return Icons.trending_down;
+      case Verdict.eatMore:
+        return Icons.trending_up;
     }
   }
 

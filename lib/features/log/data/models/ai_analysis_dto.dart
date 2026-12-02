@@ -14,7 +14,7 @@ class AiAnalysisDto {
     properties: <String, Schema>{
       'kcal': Schema.integer(),
       'verdict': Schema.enumString(
-        enumValues: <String>['balanced', 'acceptable', 'lighten'],
+        enumValues: <String>['balanced', 'acceptable', 'lighten', 'eatMore'],
       ),
       'proteinGrams': Schema.number(),
       'carbsGrams': Schema.number(),
