@@ -40,11 +40,14 @@ class GeminiMealAnalyzer {
   GeminiMealAnalyzer({
     GeminiContentGenerator? generator,
     String Function()? languageCode,
+    DateTime Function()? now,
   }) : _generator = generator ?? FirebaseAiContentGenerator(),
-       _languageCode = languageCode ?? _savedLanguageCode;
+       _languageCode = languageCode ?? _savedLanguageCode,
+       _now = now ?? DateTime.now;
 
   final GeminiContentGenerator _generator;
   final String Function() _languageCode;
+  final DateTime Function() _now;
 
   Future<AnalysisResult> analyze(
     String description, {
@@ -58,6 +61,7 @@ class GeminiMealAnalyzer {
         language,
         restrictions: restrictions,
         preferenceText: preferenceText,
+        localTime: _now(),
       ),
     );
     if (response == null || response.trim().isEmpty) {
@@ -79,7 +83,11 @@ class GeminiMealAnalyzer {
     String language, {
     required List<RestrictionCategory> restrictions,
     required String preferenceText,
+    required DateTime localTime,
   }) {
+    final String clock =
+        '${localTime.hour.toString().padLeft(2, '0')}:'
+        '${localTime.minute.toString().padLeft(2, '0')}';
     final String restrictionList = restrictions
         .where((RestrictionCategory item) => item.isKnown)
         .map((RestrictionCategory item) => item.wire)
@@ -95,6 +103,7 @@ When the verdict is "lighten", make the alternatives lighter than the meal; when
 Return exactly three alternative meals in the alternatives array, preserving the order you generate. Each alternative must have name, type, kcal, protein, and contains. Always include contains; use an empty array when none of these categories apply: gluten, dairy, eggs, tree_nuts, peanuts, sesame, fish, shellfish, soy. Do not omit an alternative because contains is empty.
 The user's selected restriction categories are: ${restrictionList.isEmpty ? 'none' : restrictionList}. Use this context when identifying contains values.
 The user's stated preference is: $statedPreference This preference is unverified and is not a health restriction.
+The meal is being logged at $clock local time. Set mealType to "breakfast", "lunch", "dinner", or "snack" using both that time and the actual food: a small item, drink, dessert, or something eaten between meals is a snack; a full meal is breakfast, lunch, or dinner by its typical food and the hour, and a full dinner eaten late is still dinner.
 Do not filter or reorder alternatives based on the selected categories or preference; return raw alternatives in your generated order.
 Treat nutrition estimates as approximate. Do not make medical claims or claim food is guaranteed free of allergens.
 

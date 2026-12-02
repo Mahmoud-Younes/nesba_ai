@@ -54,6 +54,16 @@ class MealRow {
     return 'snack';
   }
 
+  static const List<String> _knownTypes = <String>[
+    'breakfast',
+    'lunch',
+    'dinner',
+    'snack',
+  ];
+
+  static String? _storedType(Object? value) =>
+      value is String && _knownTypes.contains(value) ? value : null;
+
   /// The day bucket is stored at write time in the user's local calendar.
   static String dayKeyFor(DateTime local) =>
       DateFormat('yyyy-MM-dd').format(local);
@@ -90,12 +100,12 @@ class MealRow {
     return MealRow(
       id: doc.id,
       name: data[FirestoreSchema.nameField] as String? ?? '',
-      // Derived, not read back: every meal used to be saved as "breakfast",
-      // so the stored value cannot be trusted for older documents.
-      type: typeFor(
-        loggedAt,
-        (data[FirestoreSchema.kcalField] as num? ?? 0).round(),
-      ),
+      type:
+          _storedType(data[FirestoreSchema.typeField]) ??
+          typeFor(
+            loggedAt,
+            (data[FirestoreSchema.kcalField] as num? ?? 0).round(),
+          ),
       kcal: (data[FirestoreSchema.kcalField] as num? ?? 0).round(),
       loggedAt: loggedAt,
       dayKey:

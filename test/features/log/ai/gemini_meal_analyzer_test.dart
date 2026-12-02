@@ -25,6 +25,39 @@ const String _validResponse = '''
 ''';
 
 void main() {
+  test('sends the local time and reads the mealType from the model', () async {
+    final _FakeGenerator generator = _FakeGenerator(
+      _validResponse.replaceFirst('{"kcal":600,', '{"mealType":"dinner","kcal":600,'),
+    );
+    final analyzer = GeminiMealAnalyzer(
+      generator: generator,
+      languageCode: () => 'en',
+      now: () => DateTime(2026, 12, 3, 21, 5),
+    );
+
+    final result = await analyzer.analyze('grilled chicken and rice');
+
+    expect(generator.prompt, contains('21:05'));
+    expect(generator.prompt, contains('mealType'));
+    expect(result.mealType, 'dinner');
+  });
+
+  test('a missing or unknown mealType is null, not a failure', () async {
+    final missing = await GeminiMealAnalyzer(
+      generator: _FakeGenerator(_validResponse),
+      languageCode: () => 'en',
+    ).analyze('meal');
+    final unknown = await GeminiMealAnalyzer(
+      generator: _FakeGenerator(
+        _validResponse.replaceFirst('{"kcal":600,', '{"mealType":"brunch","kcal":600,'),
+      ),
+      languageCode: () => 'en',
+    ).analyze('meal');
+
+    expect(missing.mealType, isNull);
+    expect(unknown.mealType, isNull);
+  });
+
   test(
     'makes one request in the app language and preserves raw alternatives',
     () async {

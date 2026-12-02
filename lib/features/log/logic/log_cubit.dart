@@ -197,7 +197,7 @@ class LogCubit extends Cubit<LogState> {
     final row = <String, dynamic>{
       'id': mealId,
       'name': result.descriptionEcho,
-      'type': MealRow.typeFor(savedAt, result.kcal),
+      'type': result.mealType ?? MealRow.typeFor(savedAt, result.kcal),
       'kcal': result.kcal,
       'time': _timeLabel(savedAt),
       'loggedAt': savedAt,
