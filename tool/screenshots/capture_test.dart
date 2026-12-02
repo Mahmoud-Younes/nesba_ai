@@ -132,6 +132,24 @@ Future<void> main() async {
       await _save(tester, '10-onboarding-ar');
     });
 
+    // Pages two and three carry their own photograph, so page one alone
+    // no longer shows what the carousel looks like. Driven by tapping
+    // Next rather than by a fling, so the controller lands exactly on
+    // the page and nothing is caught mid-scroll.
+    testWidgets('onboarding pages two and three', (WidgetTester tester) async {
+      await _pump(tester, const OnboardingScreen(), locale: const Locale('en'));
+      for (final String name in <String>[
+        '09a-onboarding-en-page2',
+        '09b-onboarding-en-page3',
+      ]) {
+        await tester.tap(find.byKey(const ValueKey<String>('onboard-next')));
+        await tester.pumpAndSettle();
+        // The page that just scrolled in brings its own photograph.
+        await _decodeImages(tester);
+        await _save(tester, name);
+      }
+    });
+
     testWidgets('onboarding at 200% text scale', (WidgetTester tester) async {
       await _pump(
         tester,
@@ -265,7 +283,10 @@ Future<void> _pump(
 }) async {
   await pumpNesbaWidget(
     tester,
-    RepaintBoundary(key: _shotKey, child: screen),
+    DefaultAssetBundle(
+      bundle: _StagedAssetBundle(),
+      child: RepaintBoundary(key: _shotKey, child: screen),
+    ),
     locale: locale,
     textScaler: textScaler,
     // Entrance animations are the settled state's enemy here: animate_do
@@ -276,6 +297,44 @@ Future<void> _pump(
     // is the final frame rather than the first.
     disableAnimations: true,
   );
+  await _decodeImages(tester);
+}
+
+/// Decodes every `Image` on screen before the shot is taken.
+///
+/// Image decoding is genuinely asynchronous, and the fake clock a widget
+/// test runs on never lets that work finish — `pumpAndSettle` returns
+/// with the frames still empty, so a photograph would be captured as the
+/// colour behind it. `runAsync` hands the real event loop back for long
+/// enough to decode, and the extra pump paints the decoded frames.
+Future<void> _decodeImages(WidgetTester tester) async {
+  final List<Element> images = find.byType(Image).evaluate().toList();
+  if (images.isEmpty) return;
+  await tester.runAsync(() async {
+    for (final Element element in images) {
+      await precacheImage((element.widget as Image).image, element);
+    }
+  });
+  await tester.pumpAndSettle();
+}
+
+/// Serves the assets `flutter test` stages on disk.
+///
+/// `rootBundle` cannot find `AssetManifest.bin` from a harness that
+/// lives outside `test/`, so `Image.asset` would throw rather than draw
+/// the onboarding photographs. Reading the staged bundle directly is
+/// what the real app does, one layer lower down.
+class _StagedAssetBundle extends CachingAssetBundle {
+  static const String _root = 'build/unit_test_assets';
+
+  @override
+  Future<ByteData> load(String key) async {
+    final File file = File('$_root/$key');
+    if (!file.existsSync()) {
+      throw FlutterError('Missing staged asset: $key — run flutter test.');
+    }
+    return ByteData.sublistView(file.readAsBytesSync());
+  }
 }
 
 /// Drains a mock repo's delayed answer.
