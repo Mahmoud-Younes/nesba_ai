@@ -7,7 +7,8 @@ import 'package:nesba_ai/features/review/data/repos/review_repo.dart';
 
 class FirebaseReviewRepo implements ReviewRepo {
   FirebaseReviewRepo(this._meals, this._goals);
-
+  @override
+  Stream<List<MealRow>> watchTodayMeals() => _meals.watchTodayMeals();
   final MealsRepo _meals;
   final GoalRepo _goals;
 

@@ -15,12 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ReviewState {
 
- ReviewMode get mode; bool get isLoading; bool get isFirstRun; List<Map<String, dynamic>> get meals; Map<String, dynamic>? get summary;/// Last seven days + weekly macro grams for S07.
- WeekSummary? get week;/// Grams per macro for the day grid — null until the summary lands.
- ({int carbs, int fat, int protein,})? get macros;/// Set on load failure (states §1.5) — the screen shows the error card
-/// with retry above whatever cache survived.
- String? get errorMessage;/// آخر فشل كتابة (حذف أو تراجع) — يُعرض بنص معتمد.
- AppError? get writeError;
+ ReviewMode get mode; bool get isLoading; bool get isFirstRun; List<Map<String, dynamic>> get meals; Map<String, dynamic>? get summary; WeekSummary? get week; ({int carbs, int fat, int protein,})? get macros; String? get errorMessage; AppError? get writeError;
 /// Create a copy of ReviewState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -247,14 +242,9 @@ class _ReviewState implements ReviewState {
   return EqualUnmodifiableMapView(value);
 }
 
-/// Last seven days + weekly macro grams for S07.
 @override final  WeekSummary? week;
-/// Grams per macro for the day grid — null until the summary lands.
 @override final  ({int carbs, int fat, int protein,})? macros;
-/// Set on load failure (states §1.5) — the screen shows the error card
-/// with retry above whatever cache survived.
 @override final  String? errorMessage;
-/// آخر فشل كتابة (حذف أو تراجع) — يُعرض بنص معتمد.
 @override final  AppError? writeError;
 
 /// Create a copy of ReviewState

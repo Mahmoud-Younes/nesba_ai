@@ -1,4 +1,5 @@
 import 'package:nesba_ai/core/firebase/app_error.dart';
+import 'package:nesba_ai/core/firebase/meal_row.dart';
 import 'package:nesba_ai/features/home/data/mock_today_data_source.dart';
 import 'package:nesba_ai/features/review/data/models/week_summary.dart';
 import 'package:nesba_ai/features/review/data/repos/review_repo.dart';
@@ -8,7 +9,10 @@ import 'package:nesba_ai/features/review/data/repos/review_repo.dart';
 /// disagree with the log strip.
 class MockReviewRepo implements ReviewRepo {
   static const Duration _latency = Duration(milliseconds: 600);
-
+  @override
+  Stream<List<MealRow>> watchTodayMeals() async* {
+    yield const <MealRow>[];
+  }
   // Six closed days, oldest first; null keeps one day honestly blank.
   static const List<int?> _history = <int?>[null, 1320, 1100, 2140, 1650, 1510];
 

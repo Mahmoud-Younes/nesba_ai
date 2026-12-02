@@ -96,7 +96,11 @@ Future<void> _initReview() async {
     ..registerLazySingleton<ReviewRepo>(
           () => FirebaseReviewRepo(sl<MealsRepo>(), sl<GoalRepo>()),
     )
-    ..registerLazySingleton<ReviewCubit>(() => ReviewCubit(sl<ReviewRepo>()));
+    ..registerLazySingleton<ReviewCubit>(() {
+      final ReviewCubit cubit = ReviewCubit(sl<ReviewRepo>());
+      cubit.watchLive();
+      return cubit;
+    });
 }
 
 Future<void> _initSwaps() async {
