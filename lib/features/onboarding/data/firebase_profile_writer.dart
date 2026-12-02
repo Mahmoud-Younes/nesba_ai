@@ -13,9 +13,9 @@ import 'package:nesba_ai/features/onboarding/data/profile_ports.dart';
 /// Writes the profile — everything except the goal number.
 ///
 /// `dailyGoalKcal` is deliberately absent from every map built here. It
-/// has one writer, [writeGoalValue], and routing the goal through this
-/// class as well would reintroduce the read-then-write race that writer
-/// exists to prevent.
+/// has one writer, [writeGoalValue], which is the only place that knows
+/// when a goal may be overwritten and when it must not be; a second
+/// path into the field would route around that judgement.
 class FirebaseProfileWriter implements ProfileWriter {
   FirebaseProfileWriter(this._session);
 
@@ -104,9 +104,14 @@ class FirebaseProfileWriter implements ProfileWriter {
       }
       return;
     }
+    // A number left in local preferences is the oldest thing we know
+    // about this account. If the document already carries a goal, that
+    // one was chosen later and on purpose, so the migration stands down
+    // rather than dragging the user back to a figure they moved on from.
     await writeGoalValue(
       uid: uid,
       goal: GoalValue(kcal: kcal, source: GoalSource.manual),
+      onlyIfAbsent: true,
     );
     await SharedPref().removePreference(PrefKeys.dailyGoalKcal);
     appLog('legacy goal migrated as manual');

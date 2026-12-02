@@ -1,11 +1,32 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:nesba_ai/core/firebase/app_error.dart';
+import 'package:nesba_ai/core/firebase/meal_row.dart';
 import 'package:nesba_ai/core/helpers/app_logger.dart';
 import 'package:nesba_ai/features/review/data/models/week_summary.dart';
 import 'package:nesba_ai/features/review/data/repos/review_repo.dart';
 
 part 'review_cubit.freezed.dart';
-part 'review_state.dart';
+
+/// day/week surface of the review gate (spec §2.6/§2.7).
+enum ReviewMode { day, week }
+
+@freezed
+abstract class ReviewState with _$ReviewState {
+  const factory ReviewState({
+    @Default(ReviewMode.day) ReviewMode mode,
+    @Default(false) bool isLoading,
+    @Default(false) bool isFirstRun,
+    @Default(<Map<String, dynamic>>[]) List<Map<String, dynamic>> meals,
+    Map<String, dynamic>? summary,
+    WeekSummary? week,
+    ({int protein, int carbs, int fat})? macros,
+    String? errorMessage,
+    AppError? writeError,
+  }) = _ReviewState;
+}
 
 /// Drives the review gate: day ring + macros + full meals list, and the
 /// day/week switch (S06/S07, spec §2.6).
@@ -17,13 +38,21 @@ class ReviewCubit extends Cubit<ReviewState> {
   // Skeleton rides the first read only — later loads swap in place.
   bool _hasLoaded = false;
 
+  StreamSubscription<List<MealRow>>? _todaySub;
+
+  /// Subscribes to the live day source: a save or delete anywhere reloads
+  /// the gate without a tab change.
+  void watchLive() {
+    _todaySub?.cancel();
+    _todaySub = _repo.watchTodayMeals().listen((_) => load());
+  }
+
   Future<void> load() async {
     final bool firstRead = !_hasLoaded;
     if (firstRead) {
       emit(state.copyWith(isLoading: true));
     }
     try {
-      // Both requests start together; the 600ms mock latency overlaps.
       final Future<Map<String, dynamic>> summaryFuture = _repo.todaySummary();
       final Future<List<Map<String, dynamic>>> mealsFuture = _repo.todayMeals();
       final Future<WeekSummary> weekFuture = _repo.weekSummary();
@@ -32,70 +61,81 @@ class ReviewCubit extends Cubit<ReviewState> {
       final WeekSummary week = await weekFuture;
       _hasLoaded = true;
       appLog('review loaded: ${meals.length} meals, ${week.days.length} days');
-      emit(state.copyWith(
-        isLoading: false,
-        errorMessage: null,
-        summary: summary,
-        week: week,
-        macros: (
+      emit(
+        state.copyWith(
+          isLoading: false,
+          errorMessage: null,
+          summary: summary,
+          week: week,
+          macros: (
           protein: (summary['protein'] as num? ?? 0).toInt(),
           carbs: (summary['carbs'] as num? ?? 0).toInt(),
           fat: (summary['fat'] as num? ?? 0).toInt(),
+          ),
+          meals: meals,
         ),
-        meals: meals,
-      ));
+      );
     } on Exception catch (error) {
-      // states §1.5 review-day: error card + retry, previous cache stays.
       AppLogger.error('review load failed', error);
       emit(state.copyWith(isLoading: false, errorMessage: 'server'));
     }
   }
 
-  /// Day/week switch — both readings come from the same load.
   void toggleMode(ReviewMode mode) {
     if (mode == state.mode) return;
     appLog('review mode -> ${mode.name}');
     emit(state.copyWith(mode: mode));
   }
 
-  // Swipe-to-delete with undo — the whole pre-removal list is snapshotted so
-  // the latest delete only is undoable, and it restores exactly what was.
-  // The mock source is mutated too, so the log gate never resurrects the row.
-  List<Map<String, dynamic>>? _mealsBeforeRemoval;
-  int? _removedIndex;
+  ({String id, Map<String, dynamic> row, int index})? _pendingUndo;
 
-  void removeMeal(Map<String, dynamic> meal) {
-    final int index =
-        state.meals.indexWhere((Map<String, dynamic> m) => m['id'] == meal['id']);
+  Future<void> removeMeal(String mealId) async {
+    final int index = state.meals.indexWhere(
+          (Map<String, dynamic> m) => m['id'] == mealId,
+    );
     if (index < 0) return;
-    _mealsBeforeRemoval = List.of(state.meals);
-    _removedIndex = index;
+    final Map<String, dynamic> row = state.meals[index];
+    _pendingUndo = (id: mealId, row: row, index: index);
+
+    emit(
+      _withMeals(
+        state,
+        List.of(state.meals)..removeAt(index),
+      ).copyWith(writeError: null),
+    );
+
+    try {
+      await _repo.removeMeal(mealId);
+    } on MealWriteException catch (e) {
+      _pendingUndo = null;
+      _insertAt(index, row);
+      emit(state.copyWith(writeError: e.error));
+    }
+  }
+
+  Future<void> undoRemoveMeal() async {
+    final pending = _pendingUndo;
+    if (pending == null) return;
+    try {
+      await _repo.restoreMeal(pending.id);
+      _pendingUndo = null;
+      _insertAt(pending.index, pending.row);
+    } on MealWriteException catch (e) {
+      emit(state.copyWith(writeError: e.error));
+    }
+  }
+
+  void _insertAt(int index, Map<String, dynamic> row) {
     final List<Map<String, dynamic>> meals = List.of(state.meals)
-      ..removeAt(index);
-    _repo.removeMeal(meal['id'] as String? ?? '');
-    emit(_withMeals(state, meals));
+      ..insert(index.clamp(0, state.meals.length), row);
+    emit(_withMeals(state, meals).copyWith(writeError: null));
   }
 
-  void undoRemoveMeal() {
-    final List<Map<String, dynamic>>? snapshot = _mealsBeforeRemoval;
-    if (snapshot == null) return;
-    final int index = _removedIndex ?? 0;
-    _mealsBeforeRemoval = null;
-    _removedIndex = null;
-    _repo.restoreMeal(index, snapshot[index]);
-    emit(_withMeals(state, snapshot));
-  }
-
-  // Deletes move the day total with the list — ring, status row and today's
-  // chart bar stay on the same truth as the rows (§3.1).
-  ReviewState _withMeals(
-    ReviewState base,
-    List<Map<String, dynamic>> meals,
-  ) {
+  ReviewState _withMeals(ReviewState base, List<Map<String, dynamic>> meals) {
     final int consumed = meals.fold<int>(
       0,
-      (int sum, Map<String, dynamic> row) =>
-          sum + ((row['kcal'] as num? ?? 0).toInt()),
+          (int sum, Map<String, dynamic> row) =>
+      sum + ((row['kcal'] as num? ?? 0).toInt()),
     );
     final Map<String, dynamic>? summary = base.summary == null
         ? null
@@ -104,8 +144,7 @@ class ReviewCubit extends Cubit<ReviewState> {
     WeekSummary? nextWeek;
     if (week != null && week.days.isNotEmpty) {
       final List<WeekDay> days = List.of(week.days);
-      days[days.length - 1] =
-          WeekDay(date: days.last.date, kcal: consumed);
+      days[days.length - 1] = WeekDay(date: days.last.date, kcal: consumed);
       nextWeek = WeekSummary(
         days: days,
         proteinGrams: week.proteinGrams,
@@ -116,11 +155,11 @@ class ReviewCubit extends Cubit<ReviewState> {
     return base.copyWith(meals: meals, summary: summary, week: nextWeek);
   }
 
-  /// Failed-row swipe/badge retry (states §1.5): pending, then ok on the mock.
   Future<void> retrySync(Map<String, dynamic> meal) async {
     final String id = meal['id'] as String? ?? '';
-    final int index =
-        state.meals.indexWhere((Map<String, dynamic> m) => m['id'] == id);
+    final int index = state.meals.indexWhere(
+          (Map<String, dynamic> m) => m['id'] == id,
+    );
     if (index < 0 || state.meals[index]['sync'] != 'failed') return;
     _patchRow(id, sync: 'pending');
     await Future<void>.delayed(const Duration(milliseconds: 800));
@@ -129,10 +168,17 @@ class ReviewCubit extends Cubit<ReviewState> {
 
   void _patchRow(String id, {required String sync}) {
     final List<Map<String, dynamic>> meals = List.of(state.meals);
-    final int index =
-        meals.indexWhere((Map<String, dynamic> m) => m['id'] == id);
+    final int index = meals.indexWhere(
+          (Map<String, dynamic> m) => m['id'] == id,
+    );
     if (index < 0) return;
     meals[index] = Map<String, dynamic>.of(meals[index])..['sync'] = sync;
     emit(state.copyWith(meals: meals));
+  }
+
+  @override
+  Future<void> close() {
+    _todaySub?.cancel();
+    return super.close();
   }
 }
