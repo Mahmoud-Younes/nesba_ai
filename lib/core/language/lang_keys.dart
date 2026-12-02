@@ -115,6 +115,7 @@ class LangKeys {
   static const String pairOriginal = 'pair_original';
   static const String pairAlternative = 'pair_alternative';
   static const String savingsLine = 'savings_line';
+  static const String addsLine = 'adds_line';
   static const String fitChip = 'fit_chip';
   static const String tryLine = 'try_line';
   static const String swapCta = 'swap_cta';
