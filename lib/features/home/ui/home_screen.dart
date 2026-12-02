@@ -4,6 +4,7 @@ import 'package:nesba_ai/core/helpers/app_logger.dart';
 import 'package:nesba_ai/core/widgets/nes_navigation_bar.dart';
 import 'package:nesba_ai/features/log/logic/log_cubit.dart';
 import 'package:nesba_ai/features/log/ui/log_screen.dart';
+import 'package:nesba_ai/features/review/logic/review_cubit.dart';
 import 'package:nesba_ai/features/review/ui/review_screen.dart';
 import 'package:nesba_ai/features/swaps/ui/swaps_screen.dart';
 
@@ -17,8 +18,28 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Coming back to the app after midnight: both gates must show the new day.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    sl<ReviewCubit>().refreshIfDayChanged();
+    sl<LogCubit>().loadTodayMeals();
+  }
 
   void _goTo(int index) {
     if (index != _currentIndex) {
@@ -28,6 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // Spec §3.1: today's data is one truth — the gate that just surfaced
     // re-reads it (a save on سجّل reaches راجع, a delete reaches back).
     if (index == 0) sl<LogCubit>().loadTodayMeals();
+    if (index == 1) sl<ReviewCubit>().refreshIfDayChanged();
   }
 
   // G-12 «سجّلها تاني» — seed a clean log draft and jump to the gate.

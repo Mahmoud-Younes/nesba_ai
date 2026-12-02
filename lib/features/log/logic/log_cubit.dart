@@ -23,6 +23,7 @@ class LogCubit extends Cubit<LogState> {
   static const Duration _timeoutAfter = Duration(seconds: 45);
 
   Timer? _ticker;
+  Timer? _midnightTimer;
   Stopwatch? _stopwatch;
   String _analyzedText = '';
   LogState? _analysisPreviousState;
@@ -145,7 +146,20 @@ class LogCubit extends Cubit<LogState> {
     );
   }
 
+  // Re-reads today's meals when the date rolls over, so the calorie ring
+  // resets even if the app sits open on this screen through midnight.
+  void _scheduleMidnightReload() {
+    _midnightTimer?.cancel();
+    final DateTime now = DateTime.now();
+    final DateTime nextMidnight = DateTime(now.year, now.month, now.day + 1);
+    _midnightTimer = Timer(
+      nextMidnight.difference(now) + const Duration(seconds: 1),
+      loadTodayMeals,
+    );
+  }
+
   Future<void> loadTodayMeals() async {
+    _scheduleMidnightReload();
     _clearError();
     try {
       final rows = await _repo.todayMeals();
@@ -473,6 +487,7 @@ class LogCubit extends Cubit<LogState> {
 
   @override
   Future<void> close() {
+    _midnightTimer?.cancel();
     _stopTicker();
     _stopwatch?.stop();
     return super.close();

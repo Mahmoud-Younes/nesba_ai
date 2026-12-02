@@ -39,12 +39,41 @@ class ReviewCubit extends Cubit<ReviewState> {
   bool _hasLoaded = false;
 
   StreamSubscription<List<MealRow>>? _todaySub;
+  Timer? _midnightTimer;
+
+  // Day the live subscription was opened for. The repo pins its query to
+  // "today" at subscribe time, so a stream left open overnight keeps
+  // serving yesterday's meals unless it is re-opened.
+  String? _liveDayKey;
 
   /// Subscribes to the live day source: a save or delete anywhere reloads
-  /// the gate without a tab change.
+  /// the gate without a tab change. Re-opens itself at midnight so the day
+  /// ring, macros and meals reset when the date rolls over.
   void watchLive() {
     _todaySub?.cancel();
+    _liveDayKey = MealRow.dayKeyFor(DateTime.now());
     _todaySub = _repo.watchTodayMeals().listen((_) => load());
+    _scheduleMidnightRefresh();
+  }
+
+  /// Cheap guard for moments the timer can miss (app resumed after the
+  /// device slept, a tab arrival): re-opens the stream if the date moved.
+  void refreshIfDayChanged() {
+    if (_liveDayKey == null) return;
+    if (MealRow.dayKeyFor(DateTime.now()) == _liveDayKey) return;
+    appLog('review: day changed, reopening live source');
+    watchLive();
+    load();
+  }
+
+  void _scheduleMidnightRefresh() {
+    _midnightTimer?.cancel();
+    final DateTime now = DateTime.now();
+    final DateTime nextMidnight = DateTime(now.year, now.month, now.day + 1);
+    _midnightTimer = Timer(
+      nextMidnight.difference(now) + const Duration(seconds: 1),
+      refreshIfDayChanged,
+    );
   }
 
   Future<void> load() async {
@@ -178,6 +207,7 @@ class ReviewCubit extends Cubit<ReviewState> {
 
   @override
   Future<void> close() {
+    _midnightTimer?.cancel();
     _todaySub?.cancel();
     return super.close();
   }
