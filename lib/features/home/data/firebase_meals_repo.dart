@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:nesba_ai/core/firebase/app_error.dart';
+import 'package:nesba_ai/core/firebase/auth_session.dart';
 import 'package:nesba_ai/core/firebase/firestore_schema.dart';
 import 'package:nesba_ai/core/firebase/meal_alternatives.dart';
 import 'package:nesba_ai/core/firebase/meal_row.dart';
@@ -7,13 +8,21 @@ import 'package:nesba_ai/core/firebase/meals_repo.dart';
 import 'package:nesba_ai/features/review/data/repos/review_repo.dart';
 
 class FirebaseMealsRepo implements MealsRepo {
-  FirebaseMealsRepo(this._firestore, this._uid);
+  FirebaseMealsRepo(this._firestore, this._session);
 
   final FirebaseFirestore _firestore;
-  final String _uid;
+  final AuthSession _session;
 
   // Last meals removed from the server, kept so restore writes the same data.
   final Map<String, MealRow> _removed = <String, MealRow>{};
+
+  String get _uid {
+    final String? uid = _session.uid;
+    if (uid == null || uid.isEmpty) {
+      throw MealWriteException(AppError.invalidCredentials);
+    }
+    return uid;
+  }
 
   CollectionReference<Map<String, dynamic>> get _meals =>
       _firestore.collection(FirestoreSchema.mealsCollection(_uid));
@@ -85,9 +94,9 @@ class FirebaseMealsRepo implements MealsRepo {
 
   @override
   Future<void> saveAlternatives(
-    String mealId,
-    List<RawAlternative> alternatives,
-  ) async {
+      String mealId,
+      List<RawAlternative> alternatives,
+      ) async {
     try {
       await _meals.doc(mealId).update(<String, dynamic>{
         FirestoreSchema.alternativesField: alternatives
@@ -104,11 +113,11 @@ class FirebaseMealsRepo implements MealsRepo {
       .doc(mealId)
       .snapshots()
       .map((DocumentSnapshot<Map<String, dynamic>> snap) {
-        if (!snap.exists) return const <RawAlternative>[];
-        return MealRow.fromDoc(snap).alternatives;
-      });
+    if (!snap.exists) return const <RawAlternative>[];
+    return MealRow.fromDoc(snap).alternatives;
+  });
 
-  // ---- Owned by the log feature (task 5, Person 2) ----
+  // ---- Save and undo (task 5, log feature owns the id) ----
 
   @override
   Future<String> saveMeal(MealRow meal) async {
@@ -135,7 +144,8 @@ class FirebaseMealsRepo implements MealsRepo {
     }
   }
 
-  @override
+  // ---- Sync retry (task 4) ----
+
   @override
   Future<void> retryWrite(String mealId) async {
     final DocumentReference<Map<String, dynamic>> ref = _meals.doc(mealId);
@@ -153,8 +163,8 @@ class FirebaseMealsRepo implements MealsRepo {
     } on FirebaseException catch (e) {
       await ref
           .update(<String, dynamic>{
-            FirestoreSchema.syncField: FirestoreSchema.syncFailed,
-          })
+        FirestoreSchema.syncField: FirestoreSchema.syncFailed,
+      })
           .catchError((_) {});
       throw MealWriteException(appErrorFromFirestoreCode(e.code));
     }
