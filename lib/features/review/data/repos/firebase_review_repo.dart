@@ -59,5 +59,33 @@ class FirebaseReviewRepo implements ReviewRepo {
   // ---- الأسبوع (المهمة 3): مستنية watchMealsForDays من الشخص 1 ----
 
   @override
-  Future<WeekSummary> weekSummary() => throw UnimplementedError('task 3');
+  Future<WeekSummary> weekSummary() async {
+    final List<String> keys = MealRow.lastSevenDayKeys();
+    final List<MealRow> rows = await _meals.watchMealsForDays(keys).first;
+
+    // Sum kcal per day key, so each day shows its own total.
+    final Map<String, int> kcalByDay = <String, int>{};
+    for (final MealRow row in rows) {
+      kcalByDay[row.dayKey] = (kcalByDay[row.dayKey] ?? 0) + row.kcal;
+    }
+
+    // Oldest first, matching the mock: keys come newest first, so reverse.
+    final DateTime now = DateTime.now();
+    final DateTime today = DateTime(now.year, now.month, now.day);
+    final List<WeekDay> days = <WeekDay>[
+      for (int i = 6; i >= 0; i--)
+        WeekDay(
+          date: today.subtract(Duration(days: i)),
+          kcal: kcalByDay[MealRow.dayKeyFor(today.subtract(Duration(days: i)))],
+        ),
+    ];
+
+    return WeekSummary(
+      days: days,
+      // Macro grams per week are not in MealRow yet; kept at 0 until they are.
+      proteinGrams: 0,
+      carbsGrams: 0,
+      fatGrams: 0,
+    );
+  }
 }

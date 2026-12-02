@@ -12,17 +12,47 @@ class FirebaseMealsRepo implements MealsRepo {
   final FirebaseFirestore _firestore;
   final String _uid;
 
-  // آخر الوجبات المحذوفة من الخادم، عشان التراجع يرجّع نفس البيانات.
+  // Last meals removed from the server, kept so restore writes the same data.
   final Map<String, MealRow> _removed = <String, MealRow>{};
 
   CollectionReference<Map<String, dynamic>> get _meals =>
       _firestore.collection(FirestoreSchema.mealsCollection(_uid));
 
+  // ---- Reads ----
+
+  @override
+  Stream<List<MealRow>> watchTodayMeals() {
+    final String dayKey = MealRow.dayKeyFor(DateTime.now());
+    return _meals
+        .where(FirestoreSchema.dayKeyField, isEqualTo: dayKey)
+        .snapshots()
+        .map(_sortedRows);
+  }
+
+  @override
+  Stream<List<MealRow>> watchMealsForDays(List<String> dayKeys) {
+    if (dayKeys.isEmpty) {
+      return Stream<List<MealRow>>.value(const <MealRow>[]);
+    }
+    return _meals
+        .where(FirestoreSchema.dayKeyField, whereIn: dayKeys)
+        .snapshots()
+        .map(_sortedRows);
+  }
+
+  List<MealRow> _sortedRows(QuerySnapshot<Map<String, dynamic>> snap) {
+    final List<MealRow> rows = snap.docs.map(MealRow.fromDoc).toList()
+      ..sort((MealRow a, MealRow b) => a.loggedAt.compareTo(b.loggedAt));
+    return rows;
+  }
+
+  // ---- Delete and restore (task 1) ----
+
   @override
   Future<void> removeMeal(String mealId) async {
     final DocumentReference<Map<String, dynamic>> ref = _meals.doc(mealId);
     try {
-      // قراءة من الخادم مش من الكاش: التراجع لازم يعتمد على نسخة حقيقية.
+      // Read from the server, not the cache: restore must use real data.
       final DocumentSnapshot<Map<String, dynamic>> snap =
       await ref.get(const GetOptions(source: Source.server));
       if (!snap.exists) {
@@ -46,37 +76,11 @@ class FirebaseMealsRepo implements MealsRepo {
       await _meals.doc(mealId).set(row.toMap());
       _removed.remove(mealId);
     } on FirebaseException catch (e) {
-      // نحتفظ بالنسخة عشان المحاولة الجاية.
       throw MealWriteException(appErrorFromFirestoreCode(e.code));
     }
   }
 
-  // ---- المهمة 5: تُنفَّذ لاحقًا ----
-
-  @override
-  @override
-  Stream<List<MealRow>> watchTodayMeals() {
-    final String dayKey = MealRow.dayKeyFor(DateTime.now());
-    return _meals
-        .where(FirestoreSchema.dayKeyField, isEqualTo: dayKey)
-        .snapshots()
-        .map((QuerySnapshot<Map<String, dynamic>> snap) {
-      final List<MealRow> rows = snap.docs
-          .map((QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
-          MealRow.fromDoc(doc))
-          .toList()
-        ..sort((MealRow a, MealRow b) => a.loggedAt.compareTo(b.loggedAt));
-      return rows;
-    });
-  }
-  @override
-  Future<String> saveMeal(MealRow meal) => throw UnimplementedError('task 5');
-
-  @override
-  Future<void> undoSave(String mealId) => throw UnimplementedError('task 5');
-
-  @override
-  Future<void> retryWrite(String mealId) => throw UnimplementedError('task 5');
+  // ---- Alternatives (task 5, part owned by this repo) ----
 
   @override
   Future<void> saveAlternatives(
@@ -101,4 +105,35 @@ class FirebaseMealsRepo implements MealsRepo {
           return MealRow.fromDoc(snap).alternatives;
         },
       );
-}
+
+  // ---- Owned by the log feature (task 5, Person 2) ----
+
+  @override
+  Future<String> saveMeal(MealRow meal) =>
+      throw UnimplementedError('saveMeal: owned by Person 2');
+
+  @override
+  Future<void> undoSave(String mealId) =>
+      throw UnimplementedError('undoSave: owned by Person 2');
+
+  @override
+  @override
+  Future<void> retryWrite(String mealId) async {
+    final DocumentReference<Map<String, dynamic>> ref = _meals.doc(mealId);
+    final DocumentSnapshot<Map<String, dynamic>> snap =
+    await ref.get(const GetOptions(source: Source.server));
+    if (!snap.exists) throw const MealWriteException(AppError.unknown);
+    try {
+      await ref.update(<String, dynamic>{
+        FirestoreSchema.syncField: FirestoreSchema.syncPending,
+      });
+      await ref.update(<String, dynamic>{
+        FirestoreSchema.syncField: FirestoreSchema.syncOk,
+      });
+    } on FirebaseException catch (e) {
+      await ref.update(<String, dynamic>{
+        FirestoreSchema.syncField: FirestoreSchema.syncFailed,
+      }).catchError((_) {});
+      throw MealWriteException(appErrorFromFirestoreCode(e.code));
+    }
+  }}

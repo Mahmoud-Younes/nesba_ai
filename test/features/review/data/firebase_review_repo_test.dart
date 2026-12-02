@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nesba_ai/core/firebase/goal_value.dart';
 import 'package:nesba_ai/core/firebase/meal_row.dart';
+import 'package:nesba_ai/features/review/data/models/week_summary.dart';
 import 'package:nesba_ai/features/review/data/repos/firebase_review_repo.dart';
 
 import '../../../helpers/fakes/fake_repos.dart';
@@ -27,7 +28,37 @@ void main() {
     goals = FakeGoalRepo();
     repo = FirebaseReviewRepo(meals, goals);
   });
+  test('weekSummary puts each meal on its own day', () async {
+    final DateTime now = DateTime.now();
+    final String yesterdayKey = MealRow.dayKeyFor(
+      now.subtract(const Duration(days: 1)),
+    );
 
+    await meals.saveMeal(MealRow(
+      id: 'today_meal',
+      name: 'today',
+      type: 'lunch',
+      kcal: 500,
+      loggedAt: now,
+      dayKey: today,
+      timeText: '12:00',
+    ));
+    await meals.saveMeal(MealRow(
+      id: 'yesterday_meal',
+      name: 'yesterday',
+      type: 'lunch',
+      kcal: 300,
+      loggedAt: now.subtract(const Duration(days: 1)),
+      dayKey: yesterdayKey,
+      timeText: '12:00',
+    ));
+
+    final WeekSummary week = await repo.weekSummary();
+    expect(week.days.length, 7);
+    expect(week.days.last.kcal, 500);
+    expect(week.days[5].kcal, 300);
+    expect(week.days.first.hasData, false);
+  });
   test('goal comes from the goal repo when set', () async {
     await goals.writeGoal(
       const GoalValue(kcal: 2000, source: GoalSource.calculated),
