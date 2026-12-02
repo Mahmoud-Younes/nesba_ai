@@ -8,6 +8,7 @@ import 'package:nesba_ai/core/firebase/app_error.dart';
 import 'package:nesba_ai/core/firebase/profile_repo.dart';
 import 'package:nesba_ai/core/firebase/user_profile.dart';
 import 'package:nesba_ai/core/language/lang_keys.dart';
+import 'package:nesba_ai/core/widgets/chips/sync_badge.dart';
 import 'package:nesba_ai/features/log/data/models/analysis_result.dart';
 import 'package:nesba_ai/features/log/data/repos/log_repo.dart';
 import 'package:nesba_ai/features/log/logic/log_cubit.dart';
@@ -163,6 +164,10 @@ void main() {
       await tester.pump();
       expect(cubit.state.status, LogStatus.saved);
       expect(repo.saveCalls, 1);
+      expect(
+        tester.widget<SyncBadge>(find.byType(SyncBadge)).status,
+        SyncStatus.ok,
+      );
 
       final BuildContext context = tester.element(find.byType(LogScreen));
       final String saveMessage = context.translate(LangKeys.saveSnackbar);
