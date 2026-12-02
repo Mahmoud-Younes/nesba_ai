@@ -29,6 +29,7 @@ class SwapsScreen extends StatelessWidget {
     this.seedAlternatives,
     this.mealKcal = 0,
     this.onGoToLog,
+    this.onSwapApplied,
     this.onEditRestrictions,
     super.key,
   });
@@ -40,6 +41,11 @@ class SwapsScreen extends StatelessWidget {
   final List<RawAlternative>? seedAlternatives;
   final int mealKcal;
   final VoidCallback? onGoToLog;
+
+  /// Runs after a swap is saved. Falls back to [onGoToLog] so the tab still
+  /// lands on the log gate; the meal-context page uses it to hand a result
+  /// back to the screen that opened it.
+  final VoidCallback? onSwapApplied;
   final VoidCallback? onEditRestrictions;
 
   @override
@@ -118,6 +124,20 @@ class SwapsScreen extends StatelessWidget {
     );
   }
 
+  // Saves the swap, confirms it, then leaves for the log gate where the new
+  // meal sits in today's list.
+  Future<void> _applySwap(BuildContext context, int index) async {
+    final SwapCubit cubit = context.read<SwapCubit>();
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final String message = context.translate(LangKeys.swapApplied);
+    final bool saved = await cubit.applySwap(index);
+    if (!saved) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+    (onSwapApplied ?? onGoToLog)?.call();
+  }
+
   Widget _fadeIn(BuildContext context, int duration, Widget child) =>
       MediaQuery.disableAnimationsOf(context)
       ? child
@@ -161,7 +181,7 @@ class SwapsScreen extends StatelessWidget {
             isBookmarked: state.bookmarked.contains(
               state.swaps[i]['id'] as String? ?? 'pair-$i',
             ),
-            onSwap: () => context.read<SwapCubit>().applySwap(i),
+            onSwap: () => _applySwap(context, i),
             onBookmark: () => context.read<SwapCubit>().toggleBookmark(
               state.swaps[i]['id'] as String? ?? 'pair-$i',
             ),

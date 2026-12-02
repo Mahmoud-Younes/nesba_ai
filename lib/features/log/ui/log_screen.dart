@@ -515,17 +515,27 @@ class _LogScreenState extends State<LogScreen> {
 
   // S09: the lighter-meal teaser opens suggestions for this meal. The
   // alternatives travel with the analysis, so an unsaved meal works too.
-  void _openMealSwaps(BuildContext context, AnalysisResult result) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
+  Future<void> _openMealSwaps(
+    BuildContext context,
+    AnalysisResult result,
+  ) async {
+    final LogCubit cubit = context.read<LogCubit>();
+    final bool? swapped = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
         builder: (BuildContext routeContext) => SwapsScreen(
           mealContextDescription: result.descriptionEcho,
           seedAlternatives: result.alternatives,
           mealKcal: result.kcal,
           onGoToLog: () => Navigator.of(routeContext).pop(),
+          onSwapApplied: () => Navigator.of(routeContext).pop(true),
         ),
       ),
     );
+    if (swapped != true) return;
+    // The user took the replacement: drop the analysis it replaced and
+    // refresh today's list and calorie ring with the saved swap.
+    cubit.prefillMeal('');
+    await cubit.loadTodayMeals();
   }
 
   // «عدّل الوصف» (§2.3): the text goes back to the field untouched — expand,
