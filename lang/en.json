@@ -91,6 +91,7 @@
     "pair_alternative": "The swap",
     "savings_line": "Saves ~{value} kcal",
     "adds_line": "Adds ~{value} kcal",
+    "meal_detail_title": "Meal details",
     "swaps_meal_context_title": "Better options for this meal",
     "swaps_meal_context_back": "Ignore suggestions",
     "fit_chip": "Fits your restrictions",

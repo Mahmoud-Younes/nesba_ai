@@ -16,6 +16,7 @@ import 'package:nesba_ai/core/firebase/profile_repo.dart';
 import 'package:nesba_ai/core/firebase/user_profile.dart';
 import 'package:nesba_ai/core/helpers/app_logger.dart';
 import 'package:nesba_ai/features/log/data/models/analysis_result.dart';
+import 'package:nesba_ai/features/log/data/models/meal_item.dart';
 import 'package:nesba_ai/features/log/data/ai/gemini_meal_analyzer.dart';
 import 'package:nesba_ai/features/log/data/repos/log_repo.dart';
 
@@ -110,6 +111,12 @@ class FirebaseLogRepo implements LogRepo {
       carbsG: result.carbsGrams.round(),
       fatG: result.fatGrams.round(),
       alternatives: result.alternatives,
+      items: result.items
+          .map((MealItem item) => item.toMap())
+          .toList(growable: false),
+      verdict: result.verdict.name,
+      advice: result.advice,
+      verdictWhy: result.verdictWhy,
     );
 
     try {

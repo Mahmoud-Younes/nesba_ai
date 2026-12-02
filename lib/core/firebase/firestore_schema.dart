@@ -42,6 +42,12 @@ abstract final class FirestoreSchema {
   static const String carbsField = 'carbs';
   static const String fatField = 'fat';
 
+  // The analysis details kept with a meal so history can show them again.
+  static const String itemsField = 'items';
+  static const String verdictField = 'verdict';
+  static const String adviceField = 'advice';
+  static const String verdictWhyField = 'verdictWhy';
+
   static const String schemaMarkerField = 'schemaVersion';
   static const int schemaVersion = 1;
   static const String formulaVersionField = 'formulaVersion';

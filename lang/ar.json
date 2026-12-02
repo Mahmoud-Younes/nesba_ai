@@ -91,6 +91,7 @@
     "pair_alternative": "البديل",
     "savings_line": "يوفّر ~{value} سعرة",
     "adds_line": "يضيف ~{value} سعرة",
+    "meal_detail_title": "تفاصيل الوجبة",
     "swaps_meal_context_title": "خيارات أفضل لهذه الوجبة",
     "swaps_meal_context_back": "تجاهل الاقتراحات",
     "fit_chip": "يناسب قيودك الغذائية",
