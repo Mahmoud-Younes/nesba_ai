@@ -8,6 +8,7 @@ import 'package:nesba_ai/core/common/widgets/text_app.dart';
 import 'package:nesba_ai/core/di/injection_container.dart';
 import 'package:nesba_ai/core/extensions/context_extension.dart';
 import 'package:nesba_ai/core/firebase/app_error.dart';
+import 'package:nesba_ai/features/swaps/ui/swaps_screen.dart';
 import 'package:nesba_ai/core/firebase/profile_repo.dart';
 import 'package:nesba_ai/core/firebase/user_profile.dart';
 import 'package:nesba_ai/core/helpers/spacing.dart';
@@ -504,12 +505,26 @@ class _LogScreenState extends State<LogScreen> {
           _openCorrectionSheet(context, index, item),
       // TODO(swaps): add-item flow lands with its own task — no-op for now.
       onAddItem: () {},
-      // TODO(swaps): teaser deep-links to S09 meal-context swaps — no-op.
-      onTeaserTap: () {},
+      onTeaserTap: () => _openMealSwaps(context, result),
       onReanalyze: cubit.reAnalyze,
       onKeep: cubit.keepResult,
       kcalUnitText: _kcalUnitText(context),
       macroUnitText: _macroUnitText(context),
+    );
+  }
+
+  // S09: the lighter-meal teaser opens suggestions for this meal. The
+  // alternatives travel with the analysis, so an unsaved meal works too.
+  void _openMealSwaps(BuildContext context, AnalysisResult result) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext routeContext) => SwapsScreen(
+          mealContextDescription: result.descriptionEcho,
+          seedAlternatives: result.alternatives,
+          mealKcal: result.kcal,
+          onGoToLog: () => Navigator.of(routeContext).pop(),
+        ),
+      ),
     );
   }
 

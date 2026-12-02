@@ -11,6 +11,11 @@ import 'package:nesba_ai/core/widgets/feedback/skeleton_card.dart';
 import 'package:nesba_ai/core/widgets/nes_app_bar.dart';
 import 'package:nesba_ai/core/widgets/nes_screen_body.dart';
 import 'package:nesba_ai/core/widgets/nes_section_card.dart';
+import 'package:nesba_ai/core/firebase/goal_repo.dart';
+import 'package:nesba_ai/core/firebase/meal_alternatives.dart';
+import 'package:nesba_ai/core/firebase/meals_repo.dart';
+import 'package:nesba_ai/core/firebase/profile_repo.dart';
+import 'package:nesba_ai/features/swaps/data/repos/swap_repo.dart';
 import 'package:nesba_ai/features/swaps/logic/swap_cubit.dart';
 import 'package:nesba_ai/features/swaps/ui/widgets/meal_context_banner.dart';
 import 'package:nesba_ai/features/swaps/ui/widgets/swap_pair_card.dart';
@@ -21,19 +26,34 @@ import 'package:nesba_ai/features/swaps/ui/widgets/swaps_empties.dart';
 class SwapsScreen extends StatelessWidget {
   const SwapsScreen({
     this.mealContextDescription,
+    this.seedAlternatives,
+    this.mealKcal = 0,
     this.onGoToLog,
     this.onEditRestrictions,
     super.key,
   });
 
   final String? mealContextDescription;
+
+  /// Alternatives of the meal the user just analyzed (meal-context mode);
+  /// null on the Swaps tab, which follows today's latest saved meal.
+  final List<RawAlternative>? seedAlternatives;
+  final int mealKcal;
   final VoidCallback? onGoToLog;
   final VoidCallback? onEditRestrictions;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider<SwapCubit>(
-      create: (BuildContext context) => sl<SwapCubit>()..load(),
+      create: (BuildContext context) => SwapCubit(
+        sl<SwapRepo>(),
+        mealsRepo: sl<MealsRepo>(),
+        profileRepo: sl<ProfileRepository>(),
+        goalRepo: sl<GoalRepo>(),
+        mealDescription: mealContextDescription ?? '',
+        loggedMealKcal: mealKcal,
+        seedAlternatives: seedAlternatives,
+      )..load(),
       child: BlocBuilder<SwapCubit, SwapState>(
         builder: (BuildContext context, SwapState state) {
           return Scaffold(

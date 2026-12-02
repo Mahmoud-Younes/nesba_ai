@@ -12,6 +12,9 @@ class MacroGrid extends StatelessWidget {
     required this.protein,
     required this.carbs,
     required this.fat,
+    this.proteinOver = false,
+    this.carbsOver = false,
+    this.fatOver = false,
     super.key,
   });
 
@@ -19,6 +22,12 @@ class MacroGrid extends StatelessWidget {
   final ({String current, String target}) protein;
   final ({String current, String target}) carbs;
   final ({String current, String target}) fat;
+
+  /// True when the macro passed its target — the value renders in the error
+  /// color as a warning.
+  final bool proteinOver;
+  final bool carbsOver;
+  final bool fatOver;
 
   // LRI…PDI isolate keeps «78 / 120» LTR inside Arabic text (states §3.3).
   String _value(BuildContext context, ({String current, String target}) data) {
@@ -43,6 +52,7 @@ class MacroGrid extends StatelessWidget {
             protein,
             LangKeys.macroProtein,
             context.color.chartProtein!,
+            proteinOver,
           ),
           SizedBox(height: 12.h),
           _line(
@@ -50,6 +60,7 @@ class MacroGrid extends StatelessWidget {
             carbs,
             LangKeys.macroCarbs,
             context.color.chartCarbohydrate!,
+            carbsOver,
           ),
           SizedBox(height: 12.h),
           _line(
@@ -57,6 +68,7 @@ class MacroGrid extends StatelessWidget {
             fat,
             LangKeys.macroFat,
             context.color.chartFat!,
+            fatOver,
           ),
         ],
       );
@@ -70,6 +82,7 @@ class MacroGrid extends StatelessWidget {
             data: protein,
             labelKey: LangKeys.macroProtein,
             dotColor: context.color.chartProtein!,
+            isOver: proteinOver,
           ),
         ),
         SizedBox(width: 16.w),
@@ -79,6 +92,7 @@ class MacroGrid extends StatelessWidget {
             data: carbs,
             labelKey: LangKeys.macroCarbs,
             dotColor: context.color.chartCarbohydrate!,
+            isOver: carbsOver,
           ),
         ),
         SizedBox(width: 16.w),
@@ -88,6 +102,7 @@ class MacroGrid extends StatelessWidget {
             data: fat,
             labelKey: LangKeys.macroFat,
             dotColor: context.color.chartFat!,
+            isOver: fatOver,
           ),
         ),
       ],
@@ -100,6 +115,7 @@ class MacroGrid extends StatelessWidget {
     required ({String current, String target}) data,
     required String labelKey,
     required Color dotColor,
+    required bool isOver,
   }) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Column(
@@ -132,9 +148,11 @@ class MacroGrid extends StatelessWidget {
           text: _value(context, data),
           theme: context.textStyle.copyWith(
             fontSize: 14.sp,
-            fontWeight: FontWeightHelper.regular,
+            fontWeight: isOver
+                ? FontWeightHelper.semiBold
+                : FontWeightHelper.regular,
             fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
-            color: scheme.onSurface,
+            color: isOver ? scheme.error : scheme.onSurface,
           ),
         ),
       ],
@@ -147,6 +165,7 @@ class MacroGrid extends StatelessWidget {
     ({String current, String target}) data,
     String labelKey,
     Color dotColor,
+    bool isOver,
   ) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Row(
@@ -170,9 +189,11 @@ class MacroGrid extends StatelessWidget {
           text: _value(context, data),
           theme: context.textStyle.copyWith(
             fontSize: 14.sp,
-            fontWeight: FontWeightHelper.regular,
+            fontWeight: isOver
+                ? FontWeightHelper.semiBold
+                : FontWeightHelper.regular,
             fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
-            color: scheme.onSurface,
+            color: isOver ? scheme.error : scheme.onSurface,
           ),
         ),
       ],

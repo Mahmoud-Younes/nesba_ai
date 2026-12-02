@@ -32,6 +32,7 @@ class SwapCubit extends Cubit<SwapState> {
     this.mealDescription = '',
     this.loggedMealKcal = 0,
     this.mealType = 'lunch',
+    this.seedAlternatives,
   }) : _constraints = constraints ?? swapConstraints,
        super(const SwapState());
 
@@ -46,6 +47,12 @@ class SwapCubit extends Cubit<SwapState> {
   final int loggedMealKcal;
   final String mealType;
 
+  /// Alternatives of a meal that is analyzed but not saved yet (the log
+  /// screen's teaser). With no [mealId] and no seed, the cubit follows
+  /// today's most recent meal instead (the Swaps tab).
+  final List<RawAlternative>? seedAlternatives;
+
+  MealRow? _latestMeal;
   bool _hasLoaded = false;
   int? _lastAppliedIndex;
   List<RawAlternative> _latestRaw = const <RawAlternative>[];
@@ -60,7 +67,10 @@ class SwapCubit extends Cubit<SwapState> {
 
   Future<void> load({String? overrideMealId}) async {
     final String? targetId = overrideMealId ?? mealId;
-    if (targetId == null || targetId.isEmpty) {
+    final bool hasId = targetId != null && targetId.isNotEmpty;
+    final bool useSeed = !hasId && seedAlternatives != null;
+    final bool useLatest = !hasId && !useSeed && mealsRepo != null;
+    if (!hasId && !useSeed && !useLatest) {
       _hasLoaded = true;
       emit(
         state.copyWith(
@@ -98,13 +108,27 @@ class SwapCubit extends Cubit<SwapState> {
     _mealsSub = mealsRepo?.watchTodayMeals().listen(
       (List<MealRow> meals) {
         _todayMeals = meals;
+        if (useLatest) {
+          // Rows come oldest first; the newest meal drives the tab.
+          _latestMeal = meals.isEmpty ? null : meals.last;
+          _latestRaw = _latestMeal?.alternatives ?? const <RawAlternative>[];
+          _hasLoaded = true;
+        }
         _recomputeDisplay();
       },
       onError: (Object error) => AppLogger.error('meals stream failed', error),
     );
 
+    if (useSeed) {
+      _latestRaw = seedAlternatives!;
+      _hasLoaded = true;
+      _recomputeDisplay();
+      return;
+    }
+    if (useLatest) return;
+
     _alternativesSub = _repo
-        .watchAlternatives(targetId)
+        .watchAlternatives(targetId!)
         .listen(
           (List<RawAlternative> raw) {
             _hasLoaded = true;
@@ -143,7 +167,7 @@ class SwapCubit extends Cubit<SwapState> {
       selectedCategories: selected,
       bodyGoal: _latestProfile.bodyGoal,
       goal: _latestGoal,
-      loggedMealKcal: loggedMealKcal,
+      loggedMealKcal: _contextKcal,
       remainingCalories: remainingCalories,
     );
 
@@ -164,24 +188,27 @@ class SwapCubit extends Cubit<SwapState> {
     );
   }
 
+  int get _contextKcal => _latestMeal?.kcal ?? loggedMealKcal;
+
   List<SwapPair> _toDisplayPairs({
     required List<RawAlternative> filtered,
     required int remainingCalories,
   }) {
     final String originalLabel = mealDescription.isNotEmpty
         ? mealDescription
-        : (mealId ?? '');
+        : (_latestMeal?.name ?? mealId ?? '');
+    final String contextId = mealId ?? _latestMeal?.id ?? 'meal';
     return <SwapPair>[
       for (int i = 0; i < filtered.length; i++)
         <String, dynamic>{
-          'id': '${mealId ?? 'meal'}-$i-${filtered[i].name}',
+          'id': '$contextId-$i-${filtered[i].name}',
           'original_name': originalLabel,
-          'original_kcal': loggedMealKcal,
+          'original_kcal': _contextKcal,
           'alt_name': filtered[i].name,
           'alt_type': filtered[i].type,
           'alt_kcal': filtered[i].kcal,
           'alt_protein': filtered[i].protein,
-          'savings': loggedMealKcal - filtered[i].kcal,
+          'savings': _contextKcal - filtered[i].kcal,
           'hasFit':
               _latestGoal.isUnset || filtered[i].kcal <= remainingCalories,
         },

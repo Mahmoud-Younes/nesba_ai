@@ -14,6 +14,7 @@ import 'package:nesba_ai/core/firebase/meal_row.dart';
 import 'package:nesba_ai/core/firebase/meals_repo.dart';
 import 'package:nesba_ai/core/firebase/profile_repo.dart';
 import 'package:nesba_ai/core/firebase/user_profile.dart';
+import 'package:nesba_ai/core/helpers/app_logger.dart';
 import 'package:nesba_ai/features/log/data/models/analysis_result.dart';
 import 'package:nesba_ai/features/log/data/ai/gemini_meal_analyzer.dart';
 import 'package:nesba_ai/features/log/data/repos/log_repo.dart';
@@ -70,7 +71,11 @@ class FirebaseLogRepo implements LogRepo {
       );
     } on AppError {
       rethrow;
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
+      appLog(
+        'analysis failed: ${error.runtimeType}: $error\n$stack',
+        level: AppLogLevel.error,
+      );
       throw _asAnalysisAppError(error);
     }
   }

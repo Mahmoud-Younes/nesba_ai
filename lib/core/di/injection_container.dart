@@ -24,7 +24,6 @@ import 'package:nesba_ai/features/review/data/repos/review_repo.dart';
 import 'package:nesba_ai/features/review/logic/review_cubit.dart';
 import 'package:nesba_ai/features/settings/data/repos/firebase_goal_repo.dart';
 import 'package:nesba_ai/features/sign_up/logic/sign_up_cubit.dart';
-import 'package:nesba_ai/features/swaps/data/repos/mock_swap_repo.dart';
 import 'package:nesba_ai/features/swaps/data/repos/swap_repo.dart';
 import 'package:nesba_ai/features/swaps/logic/swap_cubit.dart';
 
@@ -105,8 +104,15 @@ Future<void> _initReview() async {
 
 Future<void> _initSwaps() async {
   sl
-    ..registerLazySingleton<SwapRepo>(MockSwapRepo.new)
-    ..registerFactory<SwapCubit>(() => SwapCubit(sl<SwapRepo>()));
+    ..registerLazySingleton<SwapRepo>(() => MealsSwapRepo(sl<MealsRepo>()))
+    ..registerFactory<SwapCubit>(
+      () => SwapCubit(
+        sl<SwapRepo>(),
+        mealsRepo: sl<MealsRepo>(),
+        profileRepo: sl<ProfileRepository>(),
+        goalRepo: sl<GoalRepo>(),
+      ),
+    );
 }
 
 Future<void> _initLogin() async {

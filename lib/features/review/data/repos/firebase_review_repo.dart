@@ -36,18 +36,28 @@ class FirebaseReviewRepo implements ReviewRepo {
       0,
       (int sum, MealRow r) => sum + r.kcal,
     );
+    final int goalKcal = goal.isUnset ? 0 : goal.kcal!;
     return <String, dynamic>{
       'consumed': consumed,
-      'goal': goal.isUnset ? 0 : goal.kcal!,
-      // الماكروز صفر لحد ما MealRow يتحدّث من الشخص 1.
-      'protein': 0,
-      'carbs': 0,
-      'fat': 0,
-      'proteinGoal': 0,
-      'carbsGoal': 0,
-      'fatGoal': 0,
+      'goal': goalKcal,
+      'protein': rows.fold<int>(0, (int s, MealRow r) => s + r.proteinG),
+      'carbs': rows.fold<int>(0, (int s, MealRow r) => s + r.carbsG),
+      'fat': rows.fold<int>(0, (int s, MealRow r) => s + r.fatG),
+      // GoalRepo is kcal-only, so macro targets are derived from the kcal
+      // goal with a fixed split; 0 while no goal is set.
+      'proteinGoal': _macroTarget(goalKcal, _proteinShare, 4),
+      'carbsGoal': _macroTarget(goalKcal, _carbsShare, 4),
+      'fatGoal': _macroTarget(goalKcal, _fatShare, 9),
     };
   }
+
+  // Share of daily kcal per macro (sums to 1.0).
+  static const double _proteinShare = 0.25;
+  static const double _carbsShare = 0.45;
+  static const double _fatShare = 0.30;
+
+  static int _macroTarget(int goalKcal, double share, int kcalPerGram) =>
+      goalKcal <= 0 ? 0 : (goalKcal * share / kcalPerGram).round();
 
   Map<String, dynamic> _toUiRow(MealRow row) => <String, dynamic>{
     'id': row.id,
@@ -85,10 +95,9 @@ class FirebaseReviewRepo implements ReviewRepo {
 
     return WeekSummary(
       days: days,
-      // Macro grams per week are not in MealRow yet; kept at 0 until they are.
-      proteinGrams: 0,
-      carbsGrams: 0,
-      fatGrams: 0,
+      proteinGrams: rows.fold<int>(0, (int s, MealRow r) => s + r.proteinG),
+      carbsGrams: rows.fold<int>(0, (int s, MealRow r) => s + r.carbsG),
+      fatGrams: rows.fold<int>(0, (int s, MealRow r) => s + r.fatG),
     );
   }
 }

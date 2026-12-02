@@ -16,9 +16,7 @@ void main() async {
   appLog('app start');
 
   // Initialize Firebase (Android: com.example.nesba_ai, project: nesba-5a3fb).
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   // App Check must be active before Firestore or Firebase AI Logic is used.
   // Debug builds use the debug provider; its token is registered in the
   // console and is never committed.
@@ -40,9 +38,10 @@ void main() async {
   // Log every cubit/bloc create/change under the `nesba` log name.
   Bloc.observer = AppBlocObserver();
 
-  await SystemChrome.setPreferredOrientations(
-    [DeviceOrientation.portraitDown, DeviceOrientation.portraitUp],
-  ).then((_) {
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitDown,
+    DeviceOrientation.portraitUp,
+  ]).then((_) {
     runApp(const NesbaApp());
   });
 }

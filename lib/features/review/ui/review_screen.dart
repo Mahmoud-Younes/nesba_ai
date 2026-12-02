@@ -535,8 +535,14 @@ class ReviewScreen extends StatelessWidget {
     if (macros == null) return const SizedBox.shrink();
     final Map<String, dynamic> summary =
         state.summary ?? const <String, dynamic>{};
+    final int proteinGoal = (summary['proteinGoal'] as num? ?? 0).toInt();
+    final int carbsGoal = (summary['carbsGoal'] as num? ?? 0).toInt();
+    final int fatGoal = (summary['fatGoal'] as num? ?? 0).toInt();
     return NesSectionCard(
       child: MacroGrid(
+        proteinOver: proteinGoal > 0 && macros.protein > proteinGoal,
+        carbsOver: carbsGoal > 0 && macros.carbs > carbsGoal,
+        fatOver: fatGoal > 0 && macros.fat > fatGoal,
         protein: (
           current: formatCalories(macros.protein),
           target: formatCalories((summary['proteinGoal'] as num? ?? 0).toInt()),

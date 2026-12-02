@@ -18,7 +18,7 @@ class FirebaseAiContentGenerator implements GeminiContentGenerator {
 
   static GenerativeModel _createModel() =>
       FirebaseAI.googleAI().generativeModel(
-        model: 'gemini-3.8-flash',
+        model: 'gemini-3.5-flash-lite',
         generationConfig: GenerationConfig(
           responseMimeType: 'application/json',
           responseSchema: AiAnalysisDto.responseSchema,
