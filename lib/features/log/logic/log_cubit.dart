@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:nesba_ai/core/firebase/app_error.dart';
 import 'package:nesba_ai/core/firebase/firestore_schema.dart';
+import 'package:nesba_ai/core/firebase/meal_row.dart';
 import 'package:nesba_ai/core/helpers/app_logger.dart';
 import 'package:nesba_ai/features/log/data/models/analysis_result.dart';
 import 'package:nesba_ai/features/log/data/models/meal_item.dart';
@@ -192,11 +193,14 @@ class LogCubit extends Cubit<LogState> {
       emit(state.copyWith(isSaving: false));
       return;
     }
+    final DateTime savedAt = DateTime.now();
     final row = <String, dynamic>{
       'id': mealId,
       'name': result.descriptionEcho,
+      'type': MealRow.typeFor(savedAt, result.kcal),
       'kcal': result.kcal,
-      'time': _timeLabel(DateTime.now()),
+      'time': _timeLabel(savedAt),
+      'loggedAt': savedAt,
       'sync': FirestoreSchema.syncOk,
     };
     final rows = [row, ...state.todayMeals];

@@ -665,7 +665,7 @@ class _LogScreenState extends State<LogScreen> {
     final Widget rowWidget = LedgerRow(
       name: row['name'] as String? ?? '',
       mealType: _mealTypeFor(row),
-      timeText: row['time'] as String? ?? '',
+      timeText: mealRowTime(context, row),
       kcalText: formatCalories(row['kcal'] as int? ?? 0),
       badge: SyncBadge(status: _syncStatusFor(row)),
     );

@@ -108,7 +108,7 @@ class MealsList extends StatelessWidget {
     final Widget rowWidget = MealRow(
       name: row['name'] as String? ?? '',
       mealType: _mealTypeFor(row),
-      timeText: row['time'] as String? ?? '',
+      timeText: mealRowTime(context, row),
       kcalText: formatCalories((row['kcal'] as num? ?? 0).toInt()),
       badge: SyncBadge(
         status: _syncFor(row),
