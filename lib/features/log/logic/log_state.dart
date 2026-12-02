@@ -15,6 +15,7 @@ abstract class LogState with _$LogState {
     @Default(false) bool isSaving,
     @Default(false) bool isDetailsExpanded,
     @Default(false) bool showDisclaimer,
+    AppError? error,
     String? savedMealId,
     @Default(<Map<String, dynamic>>[]) List<Map<String, dynamic>> todayMeals,
     // 0 until Settings supplies one — no fabricated target (CD-06).

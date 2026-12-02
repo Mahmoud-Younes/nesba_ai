@@ -13,6 +13,7 @@ import 'package:nesba_ai/core/firebase/swap_constraints_contract.dart';
 import 'package:nesba_ai/core/firebase/user_profile.dart';
 import 'package:nesba_ai/core/helpers/app_logger.dart';
 import 'package:nesba_ai/features/swaps/data/repos/swap_repo.dart';
+import 'package:nesba_ai/features/swaps/logic/swap_constraints.dart';
 
 part 'swap_cubit.freezed.dart';
 part 'swap_state.dart';
@@ -31,7 +32,7 @@ class SwapCubit extends Cubit<SwapState> {
     this.mealDescription = '',
     this.loggedMealKcal = 0,
     this.mealType = 'lunch',
-  }) : _constraints = constraints ?? _defaultSwapConstraints,
+  }) : _constraints = constraints ?? swapConstraints,
        super(const SwapState());
 
   final SwapRepo _repo;
@@ -140,6 +141,7 @@ class SwapCubit extends Cubit<SwapState> {
     final List<RawAlternative> filtered = _constraints(
       candidates: _latestRaw,
       selectedCategories: selected,
+      bodyGoal: _latestProfile.bodyGoal,
       goal: _latestGoal,
       loggedMealKcal: loggedMealKcal,
       remainingCalories: remainingCalories,
@@ -247,39 +249,4 @@ class SwapCubit extends Cubit<SwapState> {
     await _cancelSubscriptions();
     return super.close();
   }
-}
-
-List<RawAlternative> _defaultSwapConstraints({
-  required List<RawAlternative> candidates,
-  required Set<RestrictionCategory> selectedCategories,
-  required GoalValue goal,
-  required int loggedMealKcal,
-  required int remainingCalories,
-}) {
-  final List<({int index, RawAlternative item})> indexed =
-      <({int index, RawAlternative item})>[];
-  for (int i = 0; i < candidates.length; i++) {
-    final RawAlternative item = candidates[i];
-    final bool hasRestricted = item.contains.any(selectedCategories.contains);
-    if (!hasRestricted) {
-      indexed.add((index: i, item: item));
-    }
-  }
-
-  indexed.sort((a, b) {
-    final int cmp;
-    if (goal.isUnset || remainingCalories >= loggedMealKcal) {
-      cmp = (a.item.kcal - loggedMealKcal).abs().compareTo(
-        (b.item.kcal - loggedMealKcal).abs(),
-      );
-    } else if (remainingCalories < 0) {
-      cmp = a.item.kcal.compareTo(b.item.kcal);
-    } else {
-      final int kcalCmp = a.item.kcal.compareTo(b.item.kcal);
-      cmp = kcalCmp != 0 ? kcalCmp : b.item.protein.compareTo(a.item.protein);
-    }
-    return cmp != 0 ? cmp : a.index.compareTo(b.index);
-  });
-
-  return indexed.map((entry) => entry.item).toList();
 }
