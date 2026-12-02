@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:nesba_ai/core/firebase/goal_repo.dart';
 import 'package:nesba_ai/core/firebase/goal_value.dart';
@@ -48,11 +49,16 @@ class SwapCubit extends Cubit<SwapState> {
   final String mealType;
 
   /// Alternatives of a meal that is analyzed but not saved yet (the log
-  /// screen's teaser). With no [mealId] and no seed, the cubit follows
-  /// today's most recent meal instead (the Swaps tab).
+  /// screen's teaser). With no [mealId] and no seed, the cubit follows the
+  /// user's most recent meals instead (the Swaps tab).
   final List<RawAlternative>? seedAlternatives;
 
-  MealRow? _latestMeal;
+  // How many recent meals the Swaps tab covers, and how many of each meal's
+  // ranked alternatives it offers, so the list spans meals, not one meal.
+  static const int _recentMealCount = 3;
+  static const int _suggestionsPerMeal = 1;
+
+  List<MealRow>? _recentMeals;
   bool _hasLoaded = false;
   int? _lastAppliedIndex;
   List<RawAlternative> _latestRaw = const <RawAlternative>[];
@@ -64,6 +70,7 @@ class SwapCubit extends Cubit<SwapState> {
   StreamSubscription<UserProfile>? _profileSub;
   StreamSubscription<GoalValue>? _goalSub;
   StreamSubscription<List<MealRow>>? _mealsSub;
+  StreamSubscription<List<MealRow>>? _recentSub;
 
   Future<void> load({String? overrideMealId}) async {
     final String? targetId = overrideMealId ?? mealId;
@@ -108,12 +115,6 @@ class SwapCubit extends Cubit<SwapState> {
     _mealsSub = mealsRepo?.watchTodayMeals().listen(
       (List<MealRow> meals) {
         _todayMeals = meals;
-        if (useLatest) {
-          // Rows come oldest first; the newest meal drives the tab.
-          _latestMeal = meals.isEmpty ? null : meals.last;
-          _latestRaw = _latestMeal?.alternatives ?? const <RawAlternative>[];
-          _hasLoaded = true;
-        }
         _recomputeDisplay();
       },
       onError: (Object error) => AppLogger.error('meals stream failed', error),
@@ -125,7 +126,25 @@ class SwapCubit extends Cubit<SwapState> {
       _recomputeDisplay();
       return;
     }
-    if (useLatest) return;
+    if (useLatest) {
+      _recentSub = mealsRepo!
+          .watchMealsForDays(MealRow.lastSevenDayKeys())
+          .listen(
+            (List<MealRow> meals) {
+              // Rows come oldest first; take the newest meals that carry
+              // alternatives (a saved swap has none).
+              _recentMeals = meals.reversed
+                  .where((MealRow row) => row.alternatives.isNotEmpty)
+                  .take(_recentMealCount)
+                  .toList();
+              _hasLoaded = true;
+              _recomputeDisplay();
+            },
+            onError: (Object error) =>
+                AppLogger.error('recent meals stream failed', error),
+          );
+      return;
+    }
 
     _alternativesSub = _repo
         .watchAlternatives(targetId!)
@@ -162,12 +181,47 @@ class SwapCubit extends Cubit<SwapState> {
         .where((RestrictionCategory item) => item.isKnown)
         .toSet();
 
+    final List<MealRow>? recent = _recentMeals;
+    if (recent != null) {
+      final List<RawAlternative> allRaw = <RawAlternative>[];
+      final List<SwapPair> pairs = <SwapPair>[];
+      for (final MealRow meal in recent) {
+        allRaw.addAll(meal.alternatives);
+        final List<RawAlternative> ranked = _constraints(
+          candidates: meal.alternatives,
+          selectedCategories: selected,
+          bodyGoal: _latestProfile.bodyGoal,
+          goal: _latestGoal,
+          loggedMealKcal: meal.kcal,
+          remainingCalories: remainingCalories,
+        );
+        pairs.addAll(
+          _toDisplayPairs(
+            filtered: ranked.take(_suggestionsPerMeal).toList(),
+            remainingCalories: remainingCalories,
+            meal: meal,
+          ),
+        );
+      }
+      emit(
+        state.copyWith(
+          isLoading: false,
+          rawAlternatives: allRaw,
+          swaps: pairs,
+          allFilteredOut: allRaw.isNotEmpty && pairs.isEmpty,
+          errorKind: null,
+          errorMsg: null,
+        ),
+      );
+      return;
+    }
+
     final List<RawAlternative> filtered = _constraints(
       candidates: _latestRaw,
       selectedCategories: selected,
       bodyGoal: _latestProfile.bodyGoal,
       goal: _latestGoal,
-      loggedMealKcal: _contextKcal,
+      loggedMealKcal: loggedMealKcal,
       remainingCalories: remainingCalories,
     );
 
@@ -188,37 +242,40 @@ class SwapCubit extends Cubit<SwapState> {
     );
   }
 
-  int get _contextKcal => _latestMeal?.kcal ?? loggedMealKcal;
-
   List<SwapPair> _toDisplayPairs({
     required List<RawAlternative> filtered,
     required int remainingCalories,
+    MealRow? meal,
   }) {
-    final String originalLabel = mealDescription.isNotEmpty
-        ? mealDescription
-        : (_latestMeal?.name ?? mealId ?? '');
-    final String contextId = mealId ?? _latestMeal?.id ?? 'meal';
+    final int contextKcal = meal?.kcal ?? loggedMealKcal;
+    final String originalLabel =
+        meal?.name ??
+        (mealDescription.isNotEmpty ? mealDescription : (mealId ?? ''));
+    final String contextId = meal?.id ?? mealId ?? 'meal';
     return <SwapPair>[
       for (int i = 0; i < filtered.length; i++)
         <String, dynamic>{
           'id': '$contextId-$i-${filtered[i].name}',
           'original_name': originalLabel,
-          'original_kcal': _contextKcal,
+          'original_kcal': contextKcal,
           'alt_name': filtered[i].name,
           'alt_type': filtered[i].type,
           'alt_kcal': filtered[i].kcal,
           'alt_protein': filtered[i].protein,
-          'savings': _contextKcal - filtered[i].kcal,
+          'savings': contextKcal - filtered[i].kcal,
           'hasFit':
               _latestGoal.isUnset || filtered[i].kcal <= remainingCalories,
         },
     ];
   }
 
-  Future<void> applySwap(int index) async {
+  /// Saves the chosen alternative as a logged meal. Returns true once it is
+  /// written so the screen can confirm and leave; false on any failure (the
+  /// error state is set and a retry stays available).
+  Future<bool> applySwap(int index) async {
     _lastAppliedIndex = index;
     final MealsRepo? repo = mealsRepo;
-    if (repo == null || index < 0 || index >= state.swaps.length) return;
+    if (repo == null || index < 0 || index >= state.swaps.length) return false;
     final SwapPair pair = state.swaps[index];
     final DateTime now = DateTime.now();
     final MealRow replacement = MealRow(
@@ -228,10 +285,16 @@ class SwapCubit extends Cubit<SwapState> {
       kcal: (pair['alt_kcal'] as num?)?.round() ?? 0,
       loggedAt: now,
       dayKey: MealRow.dayKeyFor(now),
+      // Without a time the ledger row shows a blank clock.
+      timeText: DateFormat('HH:mm').format(now),
+      // Only protein is known for an alternative; carbs and fat are not
+      // estimated, so they stay 0 rather than invented.
+      proteinG: (pair['alt_protein'] as num?)?.round() ?? 0,
     );
     try {
       await repo.saveMeal(replacement);
       emit(state.copyWith(errorKind: null, errorMsg: null));
+      return true;
     } on Exception catch (error) {
       AppLogger.error('swap apply failed', error);
       emit(
@@ -240,6 +303,7 @@ class SwapCubit extends Cubit<SwapState> {
           errorMsg: 'swap_failure',
         ),
       );
+      return false;
     }
   }
 
@@ -265,6 +329,8 @@ class SwapCubit extends Cubit<SwapState> {
     await _profileSub?.cancel();
     await _goalSub?.cancel();
     await _mealsSub?.cancel();
+    await _recentSub?.cancel();
+    _recentSub = null;
     _alternativesSub = null;
     _profileSub = null;
     _goalSub = null;

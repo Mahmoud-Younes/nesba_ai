@@ -118,6 +118,7 @@ class LangKeys {
   static const String fitChip = 'fit_chip';
   static const String tryLine = 'try_line';
   static const String swapCta = 'swap_cta';
+  static const String swapApplied = 'swap_applied';
   static const String bookmarkCta = 'bookmark_cta';
 
   // --- Empty states (copy-deck §2.6) ---
