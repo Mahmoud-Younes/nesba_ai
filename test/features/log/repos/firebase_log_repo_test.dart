@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_ai/firebase_ai.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nesba_ai/core/di/injection_container.dart';
 import 'package:nesba_ai/core/firebase/app_error.dart';
@@ -318,8 +317,7 @@ void main() {
     expect(savedMeal.proteinG, 32);
     expect(savedMeal.carbsG, 61);
     expect(savedMeal.fatG, 13);
-    final List<RawAlternative> savedAlternatives =
-        savedMeal.alternatives;
+    final List<RawAlternative> savedAlternatives = savedMeal.alternatives;
     expect(savedAlternatives, same(_result.alternatives));
     expect(savedAlternatives, hasLength(3));
     expect(savedAlternatives[0].name, 'First');

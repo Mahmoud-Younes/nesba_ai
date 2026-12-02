@@ -117,7 +117,7 @@ void main() {
   });
 
   group('swapConstraints ranking', () {
-    test('null body goal filters only and preserves Gemini order', () {
+    test('null body goal ranks the lighter alternative first', () {
       const RawAlternative expensive = RawAlternative(
         name: 'Expensive',
         type: 'dinner',
@@ -138,7 +138,25 @@ void main() {
           goal: const GoalValue(),
           remainingCalories: -400,
         ),
-        <RawAlternative>[expensive, _plain],
+        // _plain is 300 kcal against 900, so it leads despite the model
+        // having emitted it last.
+        <RawAlternative>[_plain, expensive],
+      );
+    });
+
+    test('null body goal breaks a calorie tie on protein', () {
+      const RawAlternative leaner = RawAlternative(
+        name: 'Leaner',
+        type: 'lunch',
+        kcal: 300,
+        protein: 30,
+        contains: <RestrictionCategory>[],
+      );
+
+      expect(
+        _apply(<RawAlternative>[_plain, leaner], bodyGoal: null),
+        // Same 300 kcal, so the more filling one is the better offer.
+        <RawAlternative>[leaner, _plain],
       );
     });
 
