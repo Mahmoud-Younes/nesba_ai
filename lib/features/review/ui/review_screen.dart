@@ -6,6 +6,7 @@ import 'package:nesba_ai/core/common/animations/animate_do.dart';
 import 'package:nesba_ai/core/common/widgets/text_app.dart';
 import 'package:nesba_ai/core/di/injection_container.dart';
 import 'package:nesba_ai/core/extensions/context_extension.dart';
+import 'package:nesba_ai/core/firebase/app_error.dart';
 import 'package:nesba_ai/core/helpers/spacing.dart';
 import 'package:nesba_ai/core/language/lang_keys.dart';
 import 'package:nesba_ai/core/routes/app_routes.dart';
@@ -567,8 +568,17 @@ class ReviewScreen extends StatelessWidget {
         onRelogMeal: onRelogMeal,
         onRetrySync: (Map<String, dynamic> row) =>
             context.read<ReviewCubit>().retrySync(row),
-        onDeleteMeal: (Map<String, dynamic> row) {
-          context.read<ReviewCubit>().removeMeal(row);
+        onDeleteMeal: (Map<String, dynamic> row) async {
+          final ReviewCubit cubit = context.read<ReviewCubit>();
+          await cubit.removeMeal(row['id'] as String? ?? '');
+          if (!context.mounted) return;
+          final AppError? error = cubit.state.writeError;
+          if (error != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(context.translate(error.copyKey))),
+            );
+            return;
+          }
           final String name = row['name'] as String? ?? '';
           final String message = context
               .translate(LangKeys.itemRemovedSnackbar)

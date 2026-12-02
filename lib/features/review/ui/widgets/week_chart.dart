@@ -19,11 +19,10 @@ class WeekChart extends StatelessWidget {
   static const double _barArea = 120;
 
   int get _maxKcal => days.fold<int>(
-        goal > 0 ? goal : 1,
-        (int max, WeekDay day) => day.kcal != null && day.kcal! > max
-            ? day.kcal!
-            : max,
-      );
+    goal > 0 ? goal : 1,
+    (int max, WeekDay day) =>
+        day.kcal != null && day.kcal! > max ? day.kcal! : max,
+  );
 
   bool get _hasGoal => goal > 0;
 
@@ -52,9 +51,7 @@ class WeekChart extends StatelessWidget {
           SizedBox(height: 16.h),
           Semantics(
             label: _a11yLabel(context),
-            child: ExcludeSemantics(
-              child: _chart(context),
-            ),
+            child: ExcludeSemantics(child: _chart(context)),
           ),
         ],
       ),
@@ -113,7 +110,9 @@ class WeekChart extends StatelessWidget {
     }
     final bool over = _hasGoal && day.kcal! > goal;
     final Color color = _hasGoal
-        ? (over ? context.color.chartOverTarget! : context.color.chartUnderTarget!)
+        ? (over
+              ? context.color.chartOverTarget!
+              : context.color.chartUnderTarget!)
         : Theme.of(context).colorScheme.primary;
     final double fraction = (day.kcal! / _maxKcal).clamp(0.0, 1.0);
     return Align(
@@ -129,22 +128,24 @@ class WeekChart extends StatelessWidget {
     );
   }
 
-  String _dayLabel(BuildContext context, DateTime date) =>
-      DateFormat.E(Localizations.localeOf(context).toLanguageTag())
-          .format(date);
+  String _dayLabel(BuildContext context, DateTime date) => DateFormat.E(
+    Localizations.localeOf(context).toLanguageTag(),
+  ).format(date);
 
   bool _largeText(BuildContext context) =>
       MediaQuery.textScalerOf(context).scale(10) >= 15;
 
   // Full spoken summary, read in the same oldest-to-newest order as the axis.
   String _a11yLabel(BuildContext context) {
-    final DateFormat format =
-        DateFormat.E(Localizations.localeOf(context).toLanguageTag());
+    final DateFormat format = DateFormat.E(
+      Localizations.localeOf(context).toLanguageTag(),
+    );
     final String goalSuffix = _hasGoal
         ? ' ${context.translate(LangKeys.ringGoalSuffix).replaceAll('{value}', formatCalories(goal))}'
         : '';
     final List<String> parts = <String>[
-      for (final WeekDay day in days) _dayPart(context, format, day, goalSuffix),
+      for (final WeekDay day in days)
+        _dayPart(context, format, day, goalSuffix),
     ];
     final String daysText = parts.join('. ');
     return '${context.translate(LangKeys.chartA11ySummary).replaceAll('{days}', daysText)}.';
