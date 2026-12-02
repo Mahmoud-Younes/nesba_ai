@@ -20,6 +20,7 @@ import 'package:nesba_ai/core/widgets/nes_screen_body.dart';
 import 'package:nesba_ai/core/widgets/nes_section_card.dart';
 import 'package:nesba_ai/core/widgets/calorie_ring.dart';
 import 'package:nesba_ai/core/widgets/chips/example_chips.dart';
+import 'package:nesba_ai/core/widgets/chips/sync_badge.dart';
 import 'package:nesba_ai/core/widgets/feedback/error_card.dart';
 import 'package:nesba_ai/core/widgets/feedback/skeleton_card.dart';
 import 'package:nesba_ai/core/widgets/feedback/undo_snackbar.dart';
@@ -651,6 +652,7 @@ class _LogScreenState extends State<LogScreen> {
       mealType: _mealTypeFor(row),
       timeText: row['time'] as String? ?? '',
       kcalText: formatCalories(row['kcal'] as int? ?? 0),
+      badge: SyncBadge(status: _syncStatusFor(row)),
     );
     final String? savedMealId = state.savedMealId;
     if (savedMealId == null || row['id'] != savedMealId) {
@@ -673,5 +675,11 @@ class _LogScreenState extends State<LogScreen> {
     'dinner' => MealType.dinner,
     'snack' => MealType.snack,
     _ => MealType.breakfast,
+  };
+
+  SyncStatus _syncStatusFor(Map<String, dynamic> row) => switch (row['sync']) {
+    'pending' => SyncStatus.pending,
+    'failed' => SyncStatus.failed,
+    _ => SyncStatus.ok,
   };
 }

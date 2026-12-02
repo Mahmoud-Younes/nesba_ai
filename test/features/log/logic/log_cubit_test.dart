@@ -384,6 +384,8 @@ void main() {
       expect(cubit.state.status, LogStatus.saved);
       expect(cubit.state.savedMealId, 'saved-meal-id');
       expect(cubit.state.todayMeals, hasLength(1));
+      expect(cubit.state.todayMeals.single['id'], 'saved-meal-id');
+      expect(cubit.state.todayMeals.single['sync'], 'ok');
       expect(cubit.state.error, isNull);
       expect(repo.saveCalls, 2);
       await cubit.close();
