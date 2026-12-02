@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nesba_ai/core/di/injection_container.dart';
 import 'package:nesba_ai/core/firebase/app_error.dart';
 import 'package:nesba_ai/core/firebase/auth_session.dart';
 import 'package:nesba_ai/core/firebase/firestore_schema.dart';
@@ -20,6 +21,8 @@ import 'package:nesba_ai/features/log/data/ai/gemini_meal_analyzer.dart';
 import 'package:nesba_ai/features/log/data/models/analysis_result.dart';
 import 'package:nesba_ai/features/log/data/models/meal_item.dart';
 import 'package:nesba_ai/features/log/data/repos/firebase_log_repo.dart';
+import 'package:nesba_ai/test/helpers/fakes/fake_repos.dart';
+import 'package:nesba_ai/test/helpers/fakes/test_injector.dart';
 
 class _FirebaseAuthDouble implements FirebaseAuth {
   _FirebaseAuthDouble(this.uid);
@@ -275,22 +278,48 @@ void main() {
   });
 
   test('saves macros and raw alternatives with the meal in one call', () async {
+    await sl.reset();
+    setupTestFakes();
+    addTearDown(sl.reset);
+    final FakeMealsRepo sharedMealsRepo = sl<MealsRepo>() as FakeMealsRepo;
+    final List<List<RawAlternative>> alternativeWrites =
+        <List<RawAlternative>>[];
+    final StreamSubscription<List<RawAlternative>> alternativesSubscription =
+        sharedMealsRepo
+            .watchAlternatives('generated-meal-id')
+            .listen(alternativeWrites.add);
+    addTearDown(alternativesSubscription.cancel);
+    repo = FirebaseLogRepo(
+      authSession: AuthSession(firebaseAuth),
+      mealsRepo: sharedMealsRepo,
+      goalRepo: goalRepo,
+      profileRepository: profileRepo,
+      analyzer: GeminiMealAnalyzer(
+        generator: generator,
+        languageCode: () => 'ar',
+      ),
+      generateMealId: () => 'generated-meal-id',
+      now: () => DateTime(2026, 11, 29, 12, 30),
+    );
+
     final String id = await repo.saveMeal(_result);
 
     expect(id, 'generated-meal-id');
-    expect(mealsRepo.writtenMeal?.id, id);
-    expect(mealsRepo.writtenMeal?.name, _result.descriptionEcho);
-    expect(mealsRepo.writtenMeal?.kcal, _result.kcal);
-    expect(mealsRepo.writtenMeal?.dayKey, '2026-11-29');
-    expect(mealsRepo.writtenMeal?.loggedAt, DateTime(2026, 11, 29, 12, 30));
-    expect(mealsRepo.writtenMeal?.timeText, '12:30');
-    expect(mealsRepo.writtenMeal?.sync, FirestoreSchema.syncPending);
-    expect(mealsRepo.writtenMeal?.type, 'breakfast');
-    expect(mealsRepo.writtenMeal?.proteinG, 32);
-    expect(mealsRepo.writtenMeal?.carbsG, 61);
-    expect(mealsRepo.writtenMeal?.fatG, 13);
+    expect(sharedMealsRepo.rows, hasLength(1));
+    final MealRow savedMeal = sharedMealsRepo.rows.single;
+    expect(savedMeal.id, id);
+    expect(savedMeal.name, _result.descriptionEcho);
+    expect(savedMeal.kcal, _result.kcal);
+    expect(savedMeal.dayKey, '2026-11-29');
+    expect(savedMeal.loggedAt, DateTime(2026, 11, 29, 12, 30));
+    expect(savedMeal.timeText, '12:30');
+    expect(savedMeal.sync, FirestoreSchema.syncPending);
+    expect(savedMeal.type, 'breakfast');
+    expect(savedMeal.proteinG, 32);
+    expect(savedMeal.carbsG, 61);
+    expect(savedMeal.fatG, 13);
     final List<RawAlternative> savedAlternatives =
-        mealsRepo.writtenMeal!.alternatives;
+        savedMeal.alternatives;
     expect(savedAlternatives, same(_result.alternatives));
     expect(savedAlternatives, hasLength(3));
     expect(savedAlternatives[0].name, 'First');
@@ -310,7 +339,8 @@ void main() {
     expect(savedAlternatives[2].contains, <RestrictionCategory>[
       RestrictionCategory.soy,
     ]);
-    expect(mealsRepo.calls, <String>['saveMeal']);
+    await Future<void>.delayed(Duration.zero);
+    expect(alternativeWrites, isEmpty);
     expect(firebaseAuth.currentUserReads, 1);
   });
 
