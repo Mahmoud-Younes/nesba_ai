@@ -21,8 +21,8 @@ import 'package:nesba_ai/features/log/data/ai/gemini_meal_analyzer.dart';
 import 'package:nesba_ai/features/log/data/models/analysis_result.dart';
 import 'package:nesba_ai/features/log/data/models/meal_item.dart';
 import 'package:nesba_ai/features/log/data/repos/firebase_log_repo.dart';
-import 'package:nesba_ai/test/helpers/fakes/fake_repos.dart';
-import 'package:nesba_ai/test/helpers/fakes/test_injector.dart';
+import '../../../helpers/fakes/fake_repos.dart';
+import '../../../helpers/fakes/test_injector.dart';
 
 class _FirebaseAuthDouble implements FirebaseAuth {
   _FirebaseAuthDouble(this.uid);
