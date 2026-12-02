@@ -111,12 +111,29 @@ class FirebaseMealsRepo implements MealsRepo {
   // ---- Owned by the log feature (task 5, Person 2) ----
 
   @override
-  Future<String> saveMeal(MealRow meal) =>
-      throw UnimplementedError('saveMeal: owned by Person 2');
+  Future<String> saveMeal(MealRow meal) async {
+    try {
+      // The id comes from the log feature, so a repeated tap writes the same
+      // document instead of creating a second meal.
+      await _meals.doc(meal.id).set(meal.toMap());
+      // The write reached the server: the meal is no longer pending.
+      await _meals.doc(meal.id).update(<String, dynamic>{
+        FirestoreSchema.syncField: FirestoreSchema.syncOk,
+      });
+      return meal.id;
+    } on FirebaseException catch (e) {
+      throw MealWriteException(appErrorFromFirestoreCode(e.code));
+    }
+  }
 
   @override
-  Future<void> undoSave(String mealId) =>
-      throw UnimplementedError('undoSave: owned by Person 2');
+  Future<void> undoSave(String mealId) async {
+    try {
+      await _meals.doc(mealId).delete();
+    } on FirebaseException catch (e) {
+      throw MealWriteException(appErrorFromFirestoreCode(e.code));
+    }
+  }
 
   @override
   @override
