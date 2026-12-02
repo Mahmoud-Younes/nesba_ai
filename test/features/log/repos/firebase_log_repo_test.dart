@@ -53,10 +53,7 @@ class _MealsRepo implements MealsRepo {
   MealRow? writtenMeal;
   String? returnedId;
   String? undoneId;
-  String? alternativesMealId;
-  List<RawAlternative>? savedAlternatives;
   Object? saveError;
-  Object? alternativesError;
   Object? undoError;
   final List<String> calls = <String>[];
 
@@ -112,9 +109,6 @@ class _MealsRepo implements MealsRepo {
     List<RawAlternative> alternatives,
   ) async {
     calls.add('saveAlternatives');
-    if (alternativesError case final Object error) throw error;
-    alternativesMealId = mealId;
-    savedAlternatives = alternatives;
   }
 }
 
@@ -162,24 +156,32 @@ const AnalysisResult _result = AnalysisResult(
   descriptionEcho: 'دجاج وأرز',
   kcal: 520,
   verdict: VerdictLevel.acceptable,
-  proteinGrams: 32,
-  carbsGrams: 60,
-  fatGrams: 12,
+  proteinGrams: 32.4,
+  carbsGrams: 60.6,
+  fatGrams: 12.5,
   items: <MealItem>[],
   advice: '',
   verdictWhy: '',
   alternatives: <RawAlternative>[
-    RawAlternative(name: 'First', type: 'lunch', kcal: 400, contains: []),
+    RawAlternative(
+      name: 'First',
+      type: 'lunch',
+      kcal: 400,
+      protein: 21,
+      contains: [],
+    ),
     RawAlternative(
       name: 'Second',
       type: 'snack',
       kcal: 200,
+      protein: 14,
       contains: <RestrictionCategory>[RestrictionCategory.dairy],
     ),
     RawAlternative(
       name: 'Third',
       type: 'dinner',
       kcal: 500,
+      protein: 30,
       contains: <RestrictionCategory>[RestrictionCategory.soy],
     ),
   ],
@@ -272,7 +274,7 @@ void main() {
     expect(firebaseAuth.currentUserReads, 1);
   });
 
-  test('generates the ID before save and stores it on the meal row', () async {
+  test('saves macros and raw alternatives with the meal in one call', () async {
     final String id = await repo.saveMeal(_result);
 
     expect(id, 'generated-meal-id');
@@ -284,35 +286,44 @@ void main() {
     expect(mealsRepo.writtenMeal?.timeText, '12:30');
     expect(mealsRepo.writtenMeal?.sync, FirestoreSchema.syncPending);
     expect(mealsRepo.writtenMeal?.type, 'breakfast');
-    expect(mealsRepo.alternativesMealId, id);
-    expect(mealsRepo.savedAlternatives, _result.alternatives);
-    expect(mealsRepo.calls, <String>['saveMeal', 'saveAlternatives']);
+    expect(mealsRepo.writtenMeal?.proteinG, 32);
+    expect(mealsRepo.writtenMeal?.carbsG, 61);
+    expect(mealsRepo.writtenMeal?.fatG, 13);
+    final List<RawAlternative> savedAlternatives =
+        mealsRepo.writtenMeal!.alternatives;
+    expect(savedAlternatives, same(_result.alternatives));
+    expect(savedAlternatives, hasLength(3));
+    expect(savedAlternatives[0].name, 'First');
+    expect(savedAlternatives[0].protein, 21);
+    expect(savedAlternatives[0].contains, isEmpty);
+    expect(savedAlternatives[1].name, 'Second');
+    expect(savedAlternatives[1].type, 'snack');
+    expect(savedAlternatives[1].kcal, 200);
+    expect(savedAlternatives[1].protein, 14);
+    expect(savedAlternatives[1].contains, <RestrictionCategory>[
+      RestrictionCategory.dairy,
+    ]);
+    expect(savedAlternatives[2].name, 'Third');
+    expect(savedAlternatives[2].type, 'dinner');
+    expect(savedAlternatives[2].kcal, 500);
+    expect(savedAlternatives[2].protein, 30);
+    expect(savedAlternatives[2].contains, <RestrictionCategory>[
+      RestrictionCategory.soy,
+    ]);
+    expect(mealsRepo.calls, <String>['saveMeal']);
     expect(firebaseAuth.currentUserReads, 1);
   });
 
-  test('saves empty alternatives after the meal', () async {
+  test('saves an empty alternatives list with the meal in one call', () async {
     final String id = await repo.saveMeal(
       _result.copyWith(alternatives: <RawAlternative>[]),
     );
 
     expect(id, 'generated-meal-id');
-    expect(mealsRepo.calls, <String>['saveMeal', 'saveAlternatives']);
-    expect(mealsRepo.alternativesMealId, id);
-    expect(mealsRepo.savedAlternatives, isEmpty);
+    expect(mealsRepo.writtenMeal?.id, id);
+    expect(mealsRepo.writtenMeal?.alternatives, isEmpty);
+    expect(mealsRepo.calls, <String>['saveMeal']);
   });
-
-  test(
-    'maps and propagates alternatives save failures without undoing meal',
-    () async {
-      mealsRepo.alternativesError = TimeoutException('private detail');
-
-      await expectLater(repo.saveMeal(_result), throwsA(AppError.timeout));
-
-      expect(mealsRepo.calls, <String>['saveMeal', 'saveAlternatives']);
-      expect(mealsRepo.writtenMeal?.id, 'generated-meal-id');
-      expect(mealsRepo.undoneId, isNull);
-    },
-  );
 
   test(
     'rejects a MealsRepo result that differs from the supplied ID',
@@ -433,6 +444,8 @@ void main() {
 
     await expectLater(repo.saveMeal(_result), throwsA(AppError.timeout));
     expect('$AppError.timeout'.contains('private detail'), isFalse);
+    expect(mealsRepo.calls, <String>['saveMeal']);
+    expect(mealsRepo.writtenMeal, isNull);
   });
 
   test(

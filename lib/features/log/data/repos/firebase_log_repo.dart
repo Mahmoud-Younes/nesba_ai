@@ -101,12 +101,15 @@ class FirebaseLogRepo implements LogRepo {
       dayKey: MealRow.dayKeyFor(loggedAt),
       timeText: DateFormat('HH:mm').format(loggedAt),
       sync: FirestoreSchema.syncPending,
+      proteinG: result.proteinGrams.round(),
+      carbsG: result.carbsGrams.round(),
+      fatG: result.fatGrams.round(),
+      alternatives: result.alternatives,
     );
 
     try {
       final String savedId = await _mealsRepo.saveMeal(meal);
       if (savedId != mealId) throw AppError.unknown;
-      await _mealsRepo.saveAlternatives(savedId, result.alternatives);
       return mealId;
     } on Object catch (error) {
       throw _asAppError(error);
