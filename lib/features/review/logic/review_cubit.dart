@@ -166,6 +166,16 @@ class ReviewCubit extends Cubit<ReviewState> {
   }
 
   void _insertAt(int index, Map<String, dynamic> row) {
+    // The live stream may already have brought the restored meal back (a
+    // write notifies listeners before its own future completes). Adding it
+    // again would show the meal twice, with two rows sharing one widget key.
+    final bool alreadyListed = state.meals.any(
+      (Map<String, dynamic> m) => m['id'] == row['id'],
+    );
+    if (alreadyListed) {
+      emit(state.copyWith(writeError: null));
+      return;
+    }
     final List<Map<String, dynamic>> meals = List.of(state.meals)
       ..insert(index.clamp(0, state.meals.length), row);
     emit(_withMeals(state, meals).copyWith(writeError: null));
