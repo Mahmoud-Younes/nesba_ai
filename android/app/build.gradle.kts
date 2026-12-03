@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -5,10 +7,33 @@ plugins {
     id("com.google.gms.google-services")
 }
 
+val releaseKeyProperties = Properties()
+val releaseKeyPropertiesFile = rootProject.file("key.properties")
+if (releaseKeyPropertiesFile.exists()) {
+    releaseKeyPropertiesFile.inputStream().use(releaseKeyProperties::load)
+}
+
+val requiredReleaseSigningProperties =
+    listOf("keyAlias", "keyPassword", "storeFile", "storePassword")
+val missingReleaseSigningProperties = requiredReleaseSigningProperties.filter {
+    releaseKeyProperties.getProperty(it).isNullOrBlank()
+}
+val releaseStoreFile = releaseKeyProperties.getProperty("storeFile")
+    ?.let { rootProject.file(it) }
+
 android {
     namespace = "com.example.nesba_ai"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
+
+    signingConfigs {
+        create("release") {
+            keyAlias = releaseKeyProperties.getProperty("keyAlias")
+            keyPassword = releaseKeyProperties.getProperty("keyPassword")
+            storeFile = releaseStoreFile
+            storePassword = releaseKeyProperties.getProperty("storePassword")
+        }
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -28,9 +53,23 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name == "preReleaseBuild") {
+        doFirst {
+            if (missingReleaseSigningProperties.isNotEmpty() ||
+                releaseStoreFile?.isFile != true
+            ) {
+                throw GradleException(
+                    "Release signing is not configured. Add keyAlias, keyPassword, " +
+                        "storeFile, and storePassword to android/key.properties, " +
+                        "and ensure the keystore exists. Do not commit either file.",
+                )
+            }
         }
     }
 }
