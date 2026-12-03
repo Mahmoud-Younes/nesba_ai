@@ -52,7 +52,15 @@ class ReviewCubit extends Cubit<ReviewState> {
   void watchLive() {
     _todaySub?.cancel();
     _liveDayKey = MealRow.dayKeyFor(DateTime.now());
-    _todaySub = _repo.watchTodayMeals().listen((_) => load());
+    _todaySub = _repo.watchTodayMeals().listen(
+      (_) => load(),
+      // Signing out revokes read access while this listener is still open
+      // (permission-denied); the gate is about to close, so just note it.
+      onError: (Object error) => appLog(
+        'review live stream ended: $error',
+        level: AppLogLevel.warning,
+      ),
+    );
     _scheduleMidnightRefresh();
   }
 

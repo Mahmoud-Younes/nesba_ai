@@ -11,6 +11,7 @@ import 'package:nesba_ai/core/firebase/goal_cache_key.dart';
 import 'package:nesba_ai/core/firebase/goal_repo.dart';
 import 'package:nesba_ai/core/firebase/goal_state.dart';
 import 'package:nesba_ai/core/firebase/goal_value.dart';
+import 'package:nesba_ai/core/helpers/app_logger.dart';
 import 'package:nesba_ai/core/helpers/spacing.dart';
 import 'package:nesba_ai/core/language/lang_keys.dart';
 import 'package:nesba_ai/core/service/shared_pref/shared_pref.dart';
@@ -83,6 +84,11 @@ class GoalCardState extends State<GoalCard> {
           _controller.text = '${value.kcal}';
         }
       });
+    }, onError: (Object error) {
+      // Signing out from this screen revokes read access while the listener
+      // is still open (permission-denied). Keep the last shown goal instead
+      // of letting the error go unhandled.
+      appLog('goal stream ended: $error', level: AppLogLevel.warning);
     });
   }
 
