@@ -160,11 +160,14 @@ class LogCubit extends Cubit<LogState> {
   }
 
   Future<void> loadTodayMeals() async {
+    // A closed cubit (signed-out session, screen gone) must not emit again.
+    if (isClosed) return;
     _scheduleMidnightReload();
     _clearError();
     try {
       final rows = await _repo.todayMeals();
       final goal = await _repo.todayGoal();
+      if (isClosed) return;
       emit(
         state.copyWith(
           todayMeals: rows,
@@ -174,6 +177,7 @@ class LogCubit extends Cubit<LogState> {
         ),
       );
     } on Object catch (error) {
+      if (isClosed) return;
       emit(state.copyWith(error: _asAppError(error)));
     }
   }

@@ -16,6 +16,8 @@ import 'package:nesba_ai/core/widgets/nes_app_bar.dart';
 import 'package:nesba_ai/core/widgets/nes_page_header.dart';
 import 'package:nesba_ai/core/widgets/nes_screen_body.dart';
 import 'package:nesba_ai/core/widgets/nes_section_card.dart';
+import 'package:nesba_ai/features/log/logic/log_cubit.dart';
+import 'package:nesba_ai/features/review/logic/review_cubit.dart';
 import 'package:nesba_ai/features/settings/ui/widgets/goal_card.dart';
 
 /// «الإعدادات» — theme + language + daily goal + about (ticket 27);
@@ -104,10 +106,17 @@ class SettingsScreen extends StatelessWidget {
         onTap: () async {
           final NavigatorState navigator = Navigator.of(context);
           await sl<AuthRepo>().signOut();
-          await navigator.pushNamedAndRemoveUntil(
+          final Future<Object?> toLogin = navigator.pushNamedAndRemoveUntil(
             AppRoutes.login,
             (Route<dynamic> route) => false,
           );
+          // The home gates close their cubits when they leave the tree, and
+          // these two are singletons: drop them so the next sign-in builds
+          // fresh ones for that user instead of reusing closed instances
+          // (or the previous user's meals).
+          await sl.resetLazySingleton<LogCubit>();
+          await sl.resetLazySingleton<ReviewCubit>();
+          await toLogin;
         },
         borderRadius: BorderRadius.circular(AppRadius.small.r),
         child: ConstrainedBox(

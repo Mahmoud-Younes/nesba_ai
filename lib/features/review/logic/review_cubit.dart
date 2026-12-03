@@ -77,6 +77,7 @@ class ReviewCubit extends Cubit<ReviewState> {
   }
 
   Future<void> load() async {
+    if (isClosed) return;
     final bool firstRead = !_hasLoaded;
     if (firstRead) {
       emit(state.copyWith(isLoading: true));
@@ -88,6 +89,7 @@ class ReviewCubit extends Cubit<ReviewState> {
       final Map<String, dynamic> summary = await summaryFuture;
       final List<Map<String, dynamic>> meals = await mealsFuture;
       final WeekSummary week = await weekFuture;
+      if (isClosed) return;
       _hasLoaded = true;
       appLog('review loaded: ${meals.length} meals, ${week.days.length} days');
       emit(
@@ -106,6 +108,7 @@ class ReviewCubit extends Cubit<ReviewState> {
       );
     } on Exception catch (error) {
       AppLogger.error('review load failed', error);
+      if (isClosed) return;
       emit(state.copyWith(isLoading: false, errorMessage: 'server'));
     }
   }
