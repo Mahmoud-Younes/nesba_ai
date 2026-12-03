@@ -256,6 +256,7 @@ class LangKeys {
   static const String activityLight = 'activity_light';
   static const String activityModerate = 'activity_moderate';
   static const String profileActivityLabel = 'profile_activity_label';
+  static const String profileGoalLabel = 'profile_goal_label';
   static const String activityHigh = 'activity_high';
   static const String goalFatLoss = 'goal_fat_loss';
   static const String goalMuscleGain = 'goal_muscle_gain';

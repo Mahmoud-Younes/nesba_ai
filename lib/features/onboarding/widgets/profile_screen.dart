@@ -185,7 +185,7 @@ class _ProfileView extends StatelessWidget {
             onSelected: cubit.activityChanged,
           ),
           verticalSpace(AppSpacing.s16),
-          NesFieldLabel(text: context.translate(LangKeys.goalMaintenance)),
+          NesFieldLabel(text: context.translate(LangKeys.profileGoalLabel)),
           verticalSpace(AppSpacing.s8),
           _chips<BodyGoal>(
             context,
