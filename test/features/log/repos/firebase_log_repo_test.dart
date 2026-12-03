@@ -271,6 +271,13 @@ void main() {
       'kcal': 350,
       'time': '08:15',
       'loggedAt': loggedAt,
+      'protein': 0,
+      'carbs': 0,
+      'fat': 0,
+      'items': <Map<String, dynamic>>[],
+      'verdict': null,
+      'advice': null,
+      'verdictWhy': null,
       'sync': 'ok',
       'groupKey': 'today',
     });

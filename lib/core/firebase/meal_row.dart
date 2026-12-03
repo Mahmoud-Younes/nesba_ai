@@ -19,6 +19,10 @@ class MealRow {
     this.proteinG = 0,
     this.carbsG = 0,
     this.fatG = 0,
+    this.items = const <Map<String, dynamic>>[],
+    this.verdict,
+    this.advice,
+    this.verdictWhy,
   });
 
   final String id;
@@ -42,6 +46,15 @@ class MealRow {
   final int carbsG;
   final int fatG;
 
+  /// Analysis details saved with the meal so the history can show them
+  /// again: the item breakdown as plain maps (name, quantityMultiplier,
+  /// grams, unit, kcal, isLowConfidence), the verdict name and the two
+  /// text notes. Empty / null on meals saved before these were stored.
+  final List<Map<String, dynamic>> items;
+  final String? verdict;
+  final String? advice;
+  final String? verdictWhy;
+
   /// Estimated meal type from the clock and the size of the meal. Time of
   /// day decides breakfast, lunch or dinner; a small meal or one eaten
   /// between meals or late at night counts as a snack.
@@ -60,6 +73,13 @@ class MealRow {
     'dinner',
     'snack',
   ];
+
+  static List<Map<String, dynamic>> _itemMaps(Object? raw) => raw is List
+      ? raw
+            .whereType<Map<Object?, Object?>>()
+            .map((Map<Object?, Object?> item) => item.cast<String, dynamic>())
+            .toList()
+      : const <Map<String, dynamic>>[];
 
   static String? _storedType(Object? value) =>
       value is String && _knownTypes.contains(value) ? value : null;
@@ -87,6 +107,10 @@ class MealRow {
     FirestoreSchema.proteinField: proteinG,
     FirestoreSchema.carbsField: carbsG,
     FirestoreSchema.fatField: fatG,
+    if (items.isNotEmpty) FirestoreSchema.itemsField: items,
+    if (verdict != null) FirestoreSchema.verdictField: verdict,
+    if (advice != null) FirestoreSchema.adviceField: advice,
+    if (verdictWhy != null) FirestoreSchema.verdictWhyField: verdictWhy,
     FirestoreSchema.alternativesField: alternatives
         .map((RawAlternative item) => item.toMap())
         .toList(),
@@ -117,6 +141,10 @@ class MealRow {
       proteinG: (data[FirestoreSchema.proteinField] as num? ?? 0).round(),
       carbsG: (data[FirestoreSchema.carbsField] as num? ?? 0).round(),
       fatG: (data[FirestoreSchema.fatField] as num? ?? 0).round(),
+      items: _itemMaps(data[FirestoreSchema.itemsField]),
+      verdict: data[FirestoreSchema.verdictField] as String?,
+      advice: data[FirestoreSchema.adviceField] as String?,
+      verdictWhy: data[FirestoreSchema.verdictWhyField] as String?,
       alternatives: raw is List
           ? raw
                 .map(

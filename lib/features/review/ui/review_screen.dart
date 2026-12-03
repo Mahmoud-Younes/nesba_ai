@@ -25,6 +25,7 @@ import 'package:nesba_ai/core/widgets/rows/macro_grid.dart';
 import 'package:nesba_ai/core/widgets/rows/macro_row.dart';
 import 'package:nesba_ai/features/review/data/models/week_summary.dart';
 import 'package:nesba_ai/features/review/logic/review_cubit.dart';
+import 'package:nesba_ai/features/review/ui/meal_detail_screen.dart';
 import 'package:nesba_ai/features/review/ui/widgets/meals_list.dart';
 import 'package:nesba_ai/features/review/ui/widgets/segmented_day_week.dart';
 import 'package:nesba_ai/features/review/ui/widgets/week_chart.dart';
@@ -568,9 +569,12 @@ class ReviewScreen extends StatelessWidget {
       title: context.translate(LangKeys.mealsHeader),
       child: MealsList(
         meals: state.meals,
-        onMealTap: (_) {
-          // TODO(meal-detail): view/edit route — needs its own ticket.
-        },
+        // History view: the saved analysis, nothing editable.
+        onMealTap: (Map<String, dynamic> row) => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => MealDetailScreen(meal: row),
+          ),
+        ),
         onRelogMeal: onRelogMeal,
         onRetrySync: (Map<String, dynamic> row) =>
             context.read<ReviewCubit>().retrySync(row),

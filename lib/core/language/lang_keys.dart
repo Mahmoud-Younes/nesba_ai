@@ -116,6 +116,7 @@ class LangKeys {
   static const String pairAlternative = 'pair_alternative';
   static const String savingsLine = 'savings_line';
   static const String addsLine = 'adds_line';
+  static const String mealDetailTitle = 'meal_detail_title';
   static const String fitChip = 'fit_chip';
   static const String tryLine = 'try_line';
   static const String swapCta = 'swap_cta';
@@ -254,6 +255,8 @@ class LangKeys {
   static const String activitySedentary = 'activity_sedentary';
   static const String activityLight = 'activity_light';
   static const String activityModerate = 'activity_moderate';
+  static const String profileActivityLabel = 'profile_activity_label';
+  static const String profileGoalLabel = 'profile_goal_label';
   static const String activityHigh = 'activity_high';
   static const String goalFatLoss = 'goal_fat_loss';
   static const String goalMuscleGain = 'goal_muscle_gain';

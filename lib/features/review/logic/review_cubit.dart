@@ -52,7 +52,15 @@ class ReviewCubit extends Cubit<ReviewState> {
   void watchLive() {
     _todaySub?.cancel();
     _liveDayKey = MealRow.dayKeyFor(DateTime.now());
-    _todaySub = _repo.watchTodayMeals().listen((_) => load());
+    _todaySub = _repo.watchTodayMeals().listen(
+      (_) => load(),
+      // Signing out revokes read access while this listener is still open
+      // (permission-denied); the gate is about to close, so just note it.
+      onError: (Object error) => appLog(
+        'review live stream ended: $error',
+        level: AppLogLevel.warning,
+      ),
+    );
     _scheduleMidnightRefresh();
   }
 
@@ -77,6 +85,7 @@ class ReviewCubit extends Cubit<ReviewState> {
   }
 
   Future<void> load() async {
+    if (isClosed) return;
     final bool firstRead = !_hasLoaded;
     if (firstRead) {
       emit(state.copyWith(isLoading: true));
@@ -88,6 +97,7 @@ class ReviewCubit extends Cubit<ReviewState> {
       final Map<String, dynamic> summary = await summaryFuture;
       final List<Map<String, dynamic>> meals = await mealsFuture;
       final WeekSummary week = await weekFuture;
+      if (isClosed) return;
       _hasLoaded = true;
       appLog('review loaded: ${meals.length} meals, ${week.days.length} days');
       emit(
@@ -106,6 +116,7 @@ class ReviewCubit extends Cubit<ReviewState> {
       );
     } on Exception catch (error) {
       AppLogger.error('review load failed', error);
+      if (isClosed) return;
       emit(state.copyWith(isLoading: false, errorMessage: 'server'));
     }
   }

@@ -10,6 +10,19 @@ import 'package:nesba_ai/features/log/data/repos/log_repo.dart';
 import 'package:nesba_ai/features/log/data/repos/mock_log_repo.dart';
 import 'package:nesba_ai/features/log/logic/log_cubit.dart';
 
+/// todayMeals waits for finish(), so a test can close the cubit mid-load.
+class _SlowLogRepo extends MockLogRepo {
+  final Completer<void> _gate = Completer<void>();
+
+  void finish() => _gate.complete();
+
+  @override
+  Future<List<Map<String, dynamic>>> todayMeals() async {
+    await _gate.future;
+    return <Map<String, dynamic>>[];
+  }
+}
+
 /// analyzeMeal never resolves — the ticker keeps ticking until close().
 class _NeverResolvingLogRepo implements LogRepo {
   @override
@@ -776,5 +789,25 @@ void main() {
     cubit.toggleDetailsExpanded();
     expect(cubit.state.isDetailsExpanded, false);
     unawaited(cubit.close());
+  });
+  test('loadTodayMeals on a closed cubit does nothing instead of throwing', () async {
+    final LogCubit cubit = LogCubit(MockLogRepo());
+    await cubit.close();
+
+    await cubit.loadTodayMeals();
+
+    expect(cubit.isClosed, isTrue);
+  });
+
+  test('closing while a load is in flight does not emit afterwards', () async {
+    final _SlowLogRepo repo = _SlowLogRepo();
+    final LogCubit cubit = LogCubit(repo);
+
+    final Future<void> load = cubit.loadTodayMeals();
+    await cubit.close();
+    repo.finish();
+
+    await load;
+    expect(cubit.isClosed, isTrue);
   });
 }
