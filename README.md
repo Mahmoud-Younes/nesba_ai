@@ -79,3 +79,70 @@ Readme
 ---
 
 Maintained by the Nesba team.
+
+---
+
+## Getting Started
+
+Prerequisites: Flutter SDK (^3.12.2 compatible) and an Android target (emulator or device).
+
+1. Get dependencies:
+   ```
+   flutter pub get
+   ```
+
+2. Run the analyzer and formatter:
+   ```
+   flutter analyze
+   dart format --output=none --set-exit-if-changed .
+   ```
+
+3. Run tests:
+   ```
+   flutter test
+   ```
+
+4. Run the app on Android:
+   ```
+   flutter run
+   ```
+
+5. Build a release APK (outside-Play distribution):
+   ```
+   flutter build apk --release --android-project-arg=outsideDistribution=true
+   ```
+
+Note: Release builds require a configured keystore (signing credentials not part of the repository).
+
+**Running the project as a stranger.** This app requires its own Firebase project. Before it will run, you must:
+- Create a Firebase project and enable Authentication (email/password + Google), Cloud Firestore, Firebase AI Logic (Gemini), and App Check.
+- Download your project's `google-services.json` and place it in `android/app/`.
+- Replace `lib/firebase_options.dart` with your own generated Firebase options (the current file contains the original project's public identifiers).
+- Enable Firebase AI Logic in the Firebase Console; without it, meal analysis will not return results.
+
+Without these steps the app builds but analysis and persistence will not work.
+
+---
+
+## Roadmap
+
+- Complete unit and widget test coverage across all feature cubits and screens.
+- Wire the review and swaps gates as named routes alongside the existing shell navigation.
+- Add a CI/CD pipeline (analyze, format, test on push).
+- Evaluate iOS support (Firebase configuration currently targets Android only).
+- Add notifications and background sync for meal reminders and offline write reconciliation.
+- Finalize and lock the design system tokens (Bustan theme direction).
+
+---
+
+## Ownership & Role
+
+**Role:** Flutter Developer
+
+This README and the accompanying code were produced with the assistance of an AI coding agent. Every file in the repository can be explained in detail; claims about implementation are drawn from the source code, not from metrics or third-party validation.
+
+Scope owned end to end: product concept and core loop (Describe → Analyze → Correct → Save → Review → Swap), UI screens, cubits and state management, repository interfaces and Firebase integration (Auth, Firestore, AI Logic, App Check), Arabic/English localization with RTL layout, and the local unit/widget test suite.
+
+---
+
+© 2026 Mahmoud Younes. All rights reserved. This repository is published for viewing and portfolio purposes only. No permission is granted to copy, modify, or distribute the code.

@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:nesba_ai/core/firebase/app_error.dart';
+import 'package:nesba_ai/core/firebase/firestore_schema.dart';
+import 'package:nesba_ai/core/firebase/meal_row.dart';
 import 'package:nesba_ai/core/helpers/app_logger.dart';
 import 'package:nesba_ai/features/log/data/models/analysis_result.dart';
 import 'package:nesba_ai/features/log/data/models/meal_item.dart';
@@ -21,8 +24,11 @@ class LogCubit extends Cubit<LogState> {
   static const Duration _timeoutAfter = Duration(seconds: 45);
 
   Timer? _ticker;
+  Timer? _midnightTimer;
   Stopwatch? _stopwatch;
   String _analyzedText = '';
+  LogState? _analysisPreviousState;
+  String _analysisPreviousAnalyzedText = '';
   int _requestId = 0;
   bool _inFlight = false;
 
@@ -36,7 +42,8 @@ class LogCubit extends Cubit<LogState> {
   bool _disclaimerShown = false;
 
   void descriptionChanged(String text) {
-    final stale = state.status == LogStatus.result &&
+    final stale =
+        state.status == LogStatus.result &&
         _analyzedText.isNotEmpty &&
         text.trim() != _analyzedText;
     emit(state.copyWith(description: text, isStale: stale));
@@ -46,37 +53,45 @@ class LogCubit extends Cubit<LogState> {
     final text = state.description.trim();
     // Also held off while a save writes — no orphan meal without a ledger row.
     if (text.isEmpty || _inFlight || state.isSaving) return;
+    _clearError();
+    _analysisPreviousState = state;
+    _analysisPreviousAnalyzedText = _analyzedText;
     _inFlight = true;
     _analyzedText = text;
     final requestId = ++_requestId;
     _stopwatch = Stopwatch()..start();
     appLog('analysis started (${text.length} chars)');
-    emit(state.copyWith(
-      status: LogStatus.analyzing,
-      progressStep: 1,
-      elapsedSeconds: 0,
-      isStale: false,
-      isTimeout: false,
-      savedMealId: null,
-      isDetailsExpanded: false,
-    ));
+    emit(
+      state.copyWith(
+        status: LogStatus.analyzing,
+        progressStep: 1,
+        elapsedSeconds: 0,
+        isStale: false,
+        isTimeout: false,
+        savedMealId: null,
+        isDetailsExpanded: false,
+        error: null,
+      ),
+    );
     _startTicker();
-    final result = await _repo.analyzeMeal(text);
-    if (requestId == _requestId) resultArrived(result);
+    try {
+      final result = await _repo.analyzeMeal(text);
+      if (requestId == _requestId) resultArrived(result);
+    } on Object catch (error) {
+      if (requestId != _requestId) return;
+      _finishAnalysis();
+      _inFlight = false;
+      _requestId++;
+      _restoreAnalysisState(error);
+    }
   }
 
   void cancelAnalysis() {
     if (state.status != LogStatus.analyzing) return;
     _requestId++;
-    _stopTicker();
-    _stopwatch?.stop();
+    _finishAnalysis();
     _inFlight = false;
-    emit(state.copyWith(
-      status: LogStatus.draft,
-      progressStep: 1,
-      elapsedSeconds: 0,
-      isTimeout: false,
-    ));
+    _restoreAnalysisState(null);
   }
 
   /// G-12 «سجّلها تاني» — a clean draft seeded with the meal name; any
@@ -86,52 +101,85 @@ class LogCubit extends Cubit<LogState> {
     _stopTicker();
     _stopwatch?.stop();
     _inFlight = false;
+    _clearAnalysisSnapshot();
     _analyzedText = '';
-    emit(state.copyWith(
-      status: LogStatus.draft,
-      description: text,
-      result: null,
-      progressStep: 1,
-      elapsedSeconds: 0,
-      isStale: false,
-      isTimeout: false,
-      isSaving: false,
-      isDetailsExpanded: false,
-      showDisclaimer: false,
-      savedMealId: null,
-    ));
+    emit(
+      state.copyWith(
+        status: LogStatus.draft,
+        description: text,
+        result: null,
+        progressStep: 1,
+        elapsedSeconds: 0,
+        isStale: false,
+        isTimeout: false,
+        isSaving: false,
+        isDetailsExpanded: false,
+        showDisclaimer: false,
+        savedMealId: null,
+        error: null,
+      ),
+    );
   }
 
   Future<void> reAnalyze() => startAnalysis();
 
   void resultArrived(AnalysisResult result) {
     final elapsed = _stopwatch?.elapsed.inSeconds ?? state.elapsedSeconds;
-    _stopTicker();
-    _stopwatch?.stop();
+    _finishAnalysis();
     _inFlight = false;
-    appLog('analysis result: ${result.kcal} kcal in ${elapsed}s',
-        level: AppLogLevel.info);
+    _clearAnalysisSnapshot();
+    appLog(
+      'analysis result: ${result.kcal} kcal in ${elapsed}s',
+      level: AppLogLevel.info,
+    );
     final firstResult = !_disclaimerShown;
     _disclaimerShown = true;
     _resultVersion++;
-    emit(state.copyWith(
-      status: LogStatus.result,
-      result: result,
-      elapsedSeconds: elapsed,
-      isStale: state.description.trim() != _analyzedText,
-      isTimeout: false,
-      showDisclaimer: firstResult,
-    ));
+    emit(
+      state.copyWith(
+        status: LogStatus.result,
+        result: result,
+        elapsedSeconds: elapsed,
+        isStale: state.description.trim() != _analyzedText,
+        isTimeout: false,
+        showDisclaimer: firstResult,
+      ),
+    );
+  }
+
+  // Re-reads today's meals when the date rolls over, so the calorie ring
+  // resets even if the app sits open on this screen through midnight.
+  void _scheduleMidnightReload() {
+    _midnightTimer?.cancel();
+    final DateTime now = DateTime.now();
+    final DateTime nextMidnight = DateTime(now.year, now.month, now.day + 1);
+    _midnightTimer = Timer(
+      nextMidnight.difference(now) + const Duration(seconds: 1),
+      loadTodayMeals,
+    );
   }
 
   Future<void> loadTodayMeals() async {
-    final rows = await _repo.todayMeals();
-    final goal = await _repo.todayGoal();
-    emit(state.copyWith(
-      todayMeals: rows,
-      consumedKcal: _sumKcal(rows),
-      goalKcal: goal,
-    ));
+    // A closed cubit (signed-out session, screen gone) must not emit again.
+    if (isClosed) return;
+    _scheduleMidnightReload();
+    _clearError();
+    try {
+      final rows = await _repo.todayMeals();
+      final goal = await _repo.todayGoal();
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          todayMeals: rows,
+          consumedKcal: _sumKcal(rows),
+          goalKcal: goal,
+          error: null,
+        ),
+      );
+    } on Object catch (error) {
+      if (isClosed) return;
+      emit(state.copyWith(error: _asAppError(error)));
+    }
   }
 
   /// S05 (§2.5): the button disables via [LogState.isSaving] while writing;
@@ -141,32 +189,52 @@ class LogCubit extends Cubit<LogState> {
   /// result blocks.
   Future<void> saveMeal() async {
     final result = state.result;
-    if (result == null || state.isSaving) return;
-    emit(state.copyWith(isSaving: true));
-    final mealId = await _repo.saveMeal(result);
+    if (result == null ||
+        state.status != LogStatus.result ||
+        state.savedMealId != null ||
+        state.isSaving) {
+      return;
+    }
+    _clearError();
+    emit(state.copyWith(isSaving: true, error: null));
+    late final String mealId;
+    try {
+      mealId = await _repo.saveMeal(result);
+    } on Object catch (error) {
+      if (state.isSaving) {
+        emit(state.copyWith(isSaving: false, error: _asAppError(error)));
+      }
+      return;
+    }
     appLog('meal saved: $mealId (${result.kcal} kcal)');
     if (state.status != LogStatus.result || state.savedMealId != null) {
       emit(state.copyWith(isSaving: false));
       return;
     }
+    final DateTime savedAt = DateTime.now();
     final row = <String, dynamic>{
       'id': mealId,
       'name': result.descriptionEcho,
+      'type': result.mealType ?? MealRow.typeFor(savedAt, result.kcal),
       'kcal': result.kcal,
-      'time': _timeLabel(DateTime.now()),
+      'time': _timeLabel(savedAt),
+      'loggedAt': savedAt,
+      'sync': FirestoreSchema.syncOk,
     };
     final rows = [row, ...state.todayMeals];
     _analyzedText = '';
-    emit(state.copyWith(
-      status: LogStatus.saved,
-      savedMealId: mealId,
-      todayMeals: rows,
-      consumedKcal: _sumKcal(rows),
-      description: '',
-      isSaving: false,
-      isStale: false,
-      isTimeout: false,
-    ));
+    emit(
+      state.copyWith(
+        status: LogStatus.saved,
+        savedMealId: mealId,
+        todayMeals: rows,
+        consumedKcal: _sumKcal(rows),
+        description: '',
+        isSaving: false,
+        isStale: false,
+        isTimeout: false,
+      ),
+    );
   }
 
   /// Deletes the same mealId and brings the card back as it was (§2.5).
@@ -176,25 +244,34 @@ class LogCubit extends Cubit<LogState> {
     final mealId = state.savedMealId;
     final result = state.result;
     if (mealId == null || result == null) return;
-    await _repo.undoSave(mealId);
+    _clearError();
+    try {
+      await _repo.undoSave(mealId);
+    } on Object catch (error) {
+      if (state.savedMealId == mealId && identical(state.result, result)) {
+        emit(state.copyWith(error: _asAppError(error)));
+      }
+      return;
+    }
     if (state.savedMealId != mealId) return;
-    final rows =
-        state.todayMeals.where((row) => row['id'] != mealId).toList();
+    final rows = state.todayMeals.where((row) => row['id'] != mealId).toList();
     final String draft = state.description;
     final bool keepDraft =
         draft.trim().isNotEmpty && draft.trim() != result.descriptionEcho;
     final String restored = keepDraft ? draft : result.descriptionEcho;
     _analyzedText = result.descriptionEcho;
     _resultVersion++;
-    emit(state.copyWith(
-      status: LogStatus.result,
-      savedMealId: null,
-      todayMeals: rows,
-      consumedKcal: _sumKcal(rows),
-      description: restored,
-      isStale: restored.trim() != result.descriptionEcho,
-      isTimeout: false,
-    ));
+    emit(
+      state.copyWith(
+        status: LogStatus.result,
+        savedMealId: null,
+        todayMeals: rows,
+        consumedKcal: _sumKcal(rows),
+        description: restored,
+        isStale: restored.trim() != result.descriptionEcho,
+        isTimeout: false,
+      ),
+    );
   }
 
   /// Details toggle lives in the state, not the UI (spec §2.3).
@@ -257,32 +334,131 @@ class LogCubit extends Cubit<LogState> {
         _emitTimeout();
         return;
       }
-      emit(state.copyWith(
-        elapsedSeconds: elapsed.inSeconds,
-        progressStep: _stepFor(elapsed),
-      ));
+      emit(
+        state.copyWith(
+          elapsedSeconds: elapsed.inSeconds,
+          progressStep: _stepFor(elapsed),
+        ),
+      );
     });
   }
 
   void _emitTimeout() {
-    appLog('analysis timed out after ${_timeoutAfter.inSeconds}s',
-        level: AppLogLevel.warning);
+    appLog(
+      'analysis timed out after ${_timeoutAfter.inSeconds}s',
+      level: AppLogLevel.warning,
+    );
     _stopTicker();
     _stopwatch?.stop();
     _inFlight = false;
     _requestId++;
-    emit(state.copyWith(
-      status: LogStatus.result,
-      elapsedSeconds: _timeoutAfter.inSeconds,
-      progressStep: 3,
-      isTimeout: true,
-    ));
+    final LogState? previous = _analysisPreviousState;
+    if (previous != null &&
+        previous.status == LogStatus.saved &&
+        previous.savedMealId != null) {
+      _analyzedText = _analysisPreviousAnalyzedText;
+      _clearAnalysisSnapshot();
+      emit(
+        state.copyWith(
+          status: LogStatus.saved,
+          result: previous.result,
+          savedMealId: previous.savedMealId,
+          isStale: previous.isStale,
+          isTimeout: false,
+          isSaving: false,
+          elapsedSeconds: _timeoutAfter.inSeconds,
+          progressStep: 3,
+          error: AppError.timeout,
+        ),
+      );
+      return;
+    }
+    if (previous != null &&
+        previous.status == LogStatus.result &&
+        previous.result != null) {
+      _analyzedText = previous.result!.descriptionEcho;
+      emit(
+        state.copyWith(
+          status: LogStatus.result,
+          result: previous.result,
+          savedMealId: null,
+          isStale: state.description.trim() != previous.result!.descriptionEcho,
+          isTimeout: true,
+          elapsedSeconds: _timeoutAfter.inSeconds,
+          progressStep: 3,
+        ),
+      );
+      _clearAnalysisSnapshot();
+      return;
+    }
+    _clearAnalysisSnapshot();
+    emit(
+      state.copyWith(
+        status: LogStatus.result,
+        elapsedSeconds: _timeoutAfter.inSeconds,
+        progressStep: 3,
+        isTimeout: true,
+      ),
+    );
   }
 
   void _stopTicker() {
     _ticker?.cancel();
     _ticker = null;
   }
+
+  void _finishAnalysis() {
+    _stopTicker();
+    _stopwatch?.stop();
+    _stopwatch = null;
+  }
+
+  void _restoreAnalysisState(Object? error) {
+    final LogState? previous = _analysisPreviousState;
+    if (previous == null) return;
+    final AnalysisResult? previousResult = previous.result;
+    final String? previousDescription = previousResult?.descriptionEcho;
+    final bool restoreResult =
+        previous.status == LogStatus.result && previousResult != null;
+    final bool restoreSaved =
+        previous.status == LogStatus.saved && previous.savedMealId != null;
+    _analyzedText = restoreResult
+        ? previousDescription!
+        : _analysisPreviousAnalyzedText;
+    emit(
+      state.copyWith(
+        status: restoreSaved
+            ? LogStatus.saved
+            : restoreResult
+            ? LogStatus.result
+            : LogStatus.draft,
+        result: previousResult,
+        savedMealId: restoreSaved ? previous.savedMealId : null,
+        isStale: restoreResult
+            ? state.description.trim() != previousDescription
+            : previous.isStale,
+        isTimeout: previous.isTimeout,
+        isSaving: previous.isSaving,
+        isDetailsExpanded: previous.isDetailsExpanded,
+        progressStep: previous.progressStep,
+        elapsedSeconds: previous.elapsedSeconds,
+        error: error == null ? null : _asAppError(error),
+      ),
+    );
+    _clearAnalysisSnapshot();
+  }
+
+  void _clearAnalysisSnapshot() {
+    _analysisPreviousState = null;
+    _analysisPreviousAnalyzedText = '';
+  }
+
+  void _clearError() {
+    if (state.error != null) emit(state.copyWith(error: null));
+  }
+
+  static AppError _asAppError(Object error) =>
+      error is AppError ? error : AppError.unknown;
 
   int _stepFor(Duration elapsed) {
     if (elapsed >= _step3After) return 3;
@@ -319,6 +495,7 @@ class LogCubit extends Cubit<LogState> {
 
   @override
   Future<void> close() {
+    _midnightTimer?.cancel();
     _stopTicker();
     _stopwatch?.stop();
     return super.close();

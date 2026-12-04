@@ -14,6 +14,14 @@ abstract final class FirestoreMealMapper {
     'type': row.type,
     'kcal': row.kcal,
     'time': row.timeText,
+    'loggedAt': row.loggedAt,
+    'protein': row.proteinG,
+    'carbs': row.carbsG,
+    'fat': row.fatG,
+    'items': row.items,
+    'verdict': row.verdict,
+    'advice': row.advice,
+    'verdictWhy': row.verdictWhy,
     'sync': row.sync,
     'groupKey': row.dayKey == MealRow.dayKeyFor(DateTime.now())
         ? 'today'

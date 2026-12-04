@@ -10,8 +10,9 @@ void main() {
   // The chevron is mirrored manually in MealRow._chevron — chevron_right
   // never flips alone (spec §5 RTL). Assert on the IconData widget prop,
   // which is exact and not layout-dependent.
-  testWidgets('ar locale (RTL): mirrored chevron + arabic copy',
-      (WidgetTester tester) async {
+  testWidgets('ar locale (RTL): mirrored chevron + arabic copy', (
+    WidgetTester tester,
+  ) async {
     await pumpNesbaWidget(
       tester,
       MealRow(
@@ -33,8 +34,9 @@ void main() {
     expect(find.byIcon(Icons.chevron_right), findsNothing);
   });
 
-  testWidgets('en locale (LTR): english copy + unmirrored chevron',
-      (WidgetTester tester) async {
+  testWidgets('en locale (LTR): english copy + unmirrored chevron', (
+    WidgetTester tester,
+  ) async {
     await pumpNesbaWidget(
       tester,
       MealRow(
@@ -57,8 +59,9 @@ void main() {
 
   // The failed-sync badge carries the longest deck copy; on a narrow row it
   // must shrink instead of pushing the flex past its boundary (RTL stripes).
-  testWidgets('RTL: wide failed-sync badge fits a narrow row',
-      (WidgetTester tester) async {
+  testWidgets('RTL: wide failed-sync badge fits a narrow row', (
+    WidgetTester tester,
+  ) async {
     await pumpNesbaWidget(
       tester,
       SizedBox(

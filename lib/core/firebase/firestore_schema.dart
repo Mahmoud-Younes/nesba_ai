@@ -35,7 +35,18 @@ abstract final class FirestoreSchema {
 
   static const String alternativesField = 'alternatives';
   static const String containsField = 'contains';
+  // Macro grams stored with the meal. Protein already existed; carbs and
+  // fat were missing, so a meal document could not carry the breakdown
+  // the review screen is specified to show.
   static const String proteinField = 'protein';
+  static const String carbsField = 'carbs';
+  static const String fatField = 'fat';
+
+  // The analysis details kept with a meal so history can show them again.
+  static const String itemsField = 'items';
+  static const String verdictField = 'verdict';
+  static const String adviceField = 'advice';
+  static const String verdictWhyField = 'verdictWhy';
 
   static const String schemaMarkerField = 'schemaVersion';
   static const int schemaVersion = 1;

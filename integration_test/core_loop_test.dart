@@ -94,8 +94,9 @@ void main() {
   }
 
   // 1. «سجّل» from the empty description to the correction sheet.
-  testWidgets('log: description → analysis → result card → correction sheet',
-      (tester) async {
+  testWidgets('log: description → analysis → result card → correction sheet', (
+    tester,
+  ) async {
     await pumpNesba(tester, const LogScreen());
 
     // Empty field → CTA disabled with its declared reason (states §1.2-1).
@@ -154,48 +155,51 @@ void main() {
   });
 
   // 2. Correction sheet: live stepper math, then «تم» lands on the card.
-  testWidgets('sheet: «+» steps the multiplier live, «تم» commits to the card',
-      (tester) async {
-    await driveToResultCard(tester);
+  testWidgets(
+    'sheet: «+» steps the multiplier live, «تم» commits to the card',
+    (tester) async {
+      await driveToResultCard(tester);
 
-    await tester.ensureVisible(find.text(kDetailsToggle));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(kDetailsToggle));
-    await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(kDetailsToggle));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(kDetailsToggle));
+      await tester.pumpAndSettle();
 
-    // «عصير برتقال» starts at ×1 — stepping up walks ×1 → ×1.5 → ×2.
-    await tester.ensureVisible(find.text(kItemJuice));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(kItemJuice));
-    await tester.pumpAndSettle();
-    expect(find.byType(CorrectionSheet), findsOneWidget);
-    expect(find.text('×1'), findsOneWidget);
+      // «عصير برتقال» starts at ×1 — stepping up walks ×1 → ×1.5 → ×2.
+      await tester.ensureVisible(find.text(kItemJuice));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(kItemJuice));
+      await tester.pumpAndSettle();
+      expect(find.byType(CorrectionSheet), findsOneWidget);
+      expect(find.text('×1'), findsOneWidget);
 
-    // First «+» → ×1.5: item kcal 124→186, live meal total 430→492.
-    await tester.tap(find.byIcon(Icons.add_outlined));
-    await tester.pump();
-    expect(find.text('×1.5'), findsOneWidget);
-    expect(find.textContaining('186'), findsWidgets);
-    expect(find.textContaining('492'), findsWidgets);
+      // First «+» → ×1.5: item kcal 124→186, live meal total 430→492.
+      await tester.tap(find.byIcon(Icons.add_outlined));
+      await tester.pump();
+      expect(find.text('×1.5'), findsOneWidget);
+      expect(find.textContaining('186'), findsWidgets);
+      expect(find.textContaining('492'), findsWidgets);
 
-    // Second «+» → ×2: item 248, meal total 554.
-    await tester.tap(find.byIcon(Icons.add_outlined));
-    await tester.pump();
-    expect(find.text('×2'), findsOneWidget);
-    expect(find.textContaining('554'), findsWidgets);
+      // Second «+» → ×2: item 248, meal total 554.
+      await tester.tap(find.byIcon(Icons.add_outlined));
+      await tester.pump();
+      expect(find.text('×2'), findsOneWidget);
+      expect(find.textContaining('554'), findsWidgets);
 
-    // «تم» commits — the card behind reflects the edit with the edited chip.
-    await tester.tap(find.text(kDone));
-    await tester.pumpAndSettle();
-    expect(find.byType(CorrectionSheet), findsNothing);
-    expect(find.textContaining('~554'), findsOneWidget);
-    expect(find.text('248'), findsOneWidget);
-    expect(find.text(kEditedChip), findsOneWidget);
-  });
+      // «تم» commits — the card behind reflects the edit with the edited chip.
+      await tester.tap(find.text(kDone));
+      await tester.pumpAndSettle();
+      expect(find.byType(CorrectionSheet), findsNothing);
+      expect(find.textContaining('~554'), findsOneWidget);
+      expect(find.text('248'), findsOneWidget);
+      expect(find.text(kEditedChip), findsOneWidget);
+    },
+  );
 
   // 3. Save morph: undo snackbar + ledger row, then undo removes the row.
-  testWidgets('save: snackbar undo lands the ledger row, undo removes it',
-      (tester) async {
+  testWidgets('save: snackbar undo lands the ledger row, undo removes it', (
+    tester,
+  ) async {
     await driveToResultCard(tester);
 
     // 400ms mock save latency → saved state morphs the card out.
@@ -220,8 +224,9 @@ void main() {
   });
 
   // 4. Review gate: skeleton → day content → swipe delete → undo restores.
-  testWidgets('review: skeleton → ring/macros/list → swipe delete → undo',
-      (tester) async {
+  testWidgets('review: skeleton → ring/macros/list → swipe delete → undo', (
+    tester,
+  ) async {
     // settle:false — the skeleton shimmer never lets pumpAndSettle finish.
     await pumpNesba(tester, const ReviewScreen(), settle: false);
     await tester.pump(const Duration(milliseconds: 100));

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:nesba_ai/core/common/animations/animate_do.dart';
 import 'package:nesba_ai/core/common/widgets/text_app.dart';
+import 'package:nesba_ai/core/di/injection_container.dart';
 import 'package:nesba_ai/core/extensions/context_extension.dart';
+import 'package:nesba_ai/core/firebase/auth_session.dart';
 import 'package:nesba_ai/core/helpers/spacing.dart';
 import 'package:nesba_ai/core/language/lang_keys.dart';
 import 'package:nesba_ai/core/routes/app_routes.dart';
@@ -11,9 +13,11 @@ import 'package:nesba_ai/core/service/shared_pref/shared_pref.dart';
 import 'package:nesba_ai/core/style/fonts/app_type_scale.dart';
 import 'package:nesba_ai/core/style/fonts/font_weight_helper.dart';
 import 'package:nesba_ai/core/widgets/nes_screen_body.dart';
+import 'package:nesba_ai/features/onboarding/widgets/onboard_illustration.dart';
 import 'package:nesba_ai/features/onboarding/widgets/onboard_page.dart';
 
-/// Onboarding — three swiped pages, dots + skip/start pinned at the bottom.
+/// Onboarding — three swiped pages under a full-bleed photograph, with
+/// skip floating over the hero and dots + the call to action beneath.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -36,11 +40,33 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   bool get _isLast => _current == _pageCount - 1;
 
-  // Marks first-run done, then lands on login (the flow is linear).
+  /// Advances one page, matching what a swipe would do so the two ways
+  /// through the carousel cannot disagree. On the last page there is
+  /// nowhere further to go, so it finishes instead.
+  Future<void> _next() async {
+    if (_isLast) return _finishOnboarding();
+    // `nextPage` asserts on a zero duration, so reduced motion has to
+    // jump rather than animate over no time at all.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.jumpToPage(_current + 1);
+      return;
+    }
+    await _controller.nextPage(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  /// Marks first-run done, then lands where the session says it should.
+  ///
+  /// Not always login: someone who is already signed in and reinstalls,
+  /// or clears the flag, would otherwise be sent to a sign-in screen for
+  /// an account they are already in.
   Future<void> _finishOnboarding() async {
     await SharedPref().setBoolean(PrefKeys.onboardingDone, true);
     if (!mounted) return;
-    context.pushReplacementNamed(AppRoutes.login);
+    final bool signedIn = sl<AuthSession>().uid != null;
+    context.pushReplacementNamed(signedIn ? AppRoutes.home : AppRoutes.login);
   }
 
   // Skips the entrance when the OS asks for reduced motion.
@@ -54,10 +80,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(child: _pages(context)),
-            _fadeIn(context, 700, _bottom(context)),
+        // Skip rides over the photograph rather than sitting in the
+        // bottom row, so the call to action gets the full measure.
+        child: Stack(
+          children: <Widget>[
+            Column(
+              children: [
+                Expanded(child: _pages(context)),
+                _fadeIn(context, 700, _bottom(context)),
+              ],
+            ),
+            PositionedDirectional(top: 0, end: 0, child: _skip(context)),
           ],
         ),
       ),
@@ -71,29 +104,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       itemCount: _pageCount,
       onPageChanged: (int index) => setState(() => _current = index),
       itemBuilder: (BuildContext context, int index) {
-        final (:icon, :title, :body) = _pageContent(context, index);
-        return OnboardPage(icon: icon, title: title, body: body);
+        final (:asset, :title, :body) = _pageContent(context, index);
+        return OnboardPage(asset: asset, title: title, body: body);
       },
     );
   }
 
-  // Page copy — onboard_title_1..3 · onboard_body_1..3.
-  ({IconData icon, String title, String body}) _pageContent(
+  // Page copy — onboard_title_1..3 · onboard_body_1..3 — paired with the
+  // photograph that shows what the sentence is talking about.
+  ({String asset, String title, String body}) _pageContent(
     BuildContext context,
     int index,
   ) => switch (index) {
     0 => (
-      icon: Icons.restaurant_menu,
+      asset: OnboardImages.describe,
       title: context.translate(LangKeys.onboardTitle1),
       body: context.translate(LangKeys.onboardBody1),
     ),
     1 => (
-      icon: Icons.edit_note,
+      asset: OnboardImages.adjust,
       title: context.translate(LangKeys.onboardTitle2),
       body: context.translate(LangKeys.onboardBody2),
     ),
     _ => (
-      icon: Icons.donut_large,
+      asset: OnboardImages.day,
       title: context.translate(LangKeys.onboardTitle3),
       body: context.translate(LangKeys.onboardBody3),
     ),
@@ -118,8 +152,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               _dots(context),
-              verticalSpace(AppSpacing.s16),
-              _actions(context),
+              verticalSpace(AppSpacing.s24),
+              _cta(context),
             ],
           ),
         ),
@@ -157,50 +191,66 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  // Skip shows only off the last page; both actions land on login.
-  Widget _actions(BuildContext context) {
+  /// Skip, floating over the top corner of the photograph.
+  ///
+  /// It stays on every page, including the last: leaving should not
+  /// become harder the further in you are. The surface-coloured pill is
+  /// what makes it readable — the photographs are bright and busy, and
+  /// bare text on top of one would fail contrast somewhere in the frame.
+  Widget _skip(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final Duration duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 250);
-    return Row(
-      children: [
-        AnimatedSwitcher(
-          duration: duration,
-          child: _isLast
-              ? const SizedBox.shrink(key: ValueKey<String>('onboard-no-skip'))
-              : TextButton(
-                  key: const ValueKey<String>('onboard-skip'),
-                  onPressed: _finishOnboarding,
-                  style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
-                  child: TextApp(
-                    text: context.translate(LangKeys.onboardSkip),
-                    theme: context.textStyle.copyWith(
-                      fontSize: AppTypeScale.labelLarge.sp,
-                      fontWeight: FontWeightHelper.semiBold,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-        ),
-        horizontalSpace(AppSpacing.s12),
-        Expanded(
-          // Intrinsic height with the theme's 48dp floor — no tight box
-          // clipping at 200% text scale (states §5.2).
-          child: FilledButton(
-            onPressed: _finishOnboarding,
-            style: FilledButton.styleFrom(shape: const StadiumBorder()),
-            child: TextApp(
-              text: context.translate(LangKeys.onboardCta),
-              theme: context.textStyle.copyWith(
-                fontSize: AppTypeScale.labelLarge.sp,
-                fontWeight: FontWeightHelper.semiBold,
-                color: scheme.onPrimary,
-              ),
+    return Padding(
+      padding: EdgeInsets.all(AppSpacing.s8.w),
+      child: Material(
+        color: scheme.surface.withValues(alpha: 0.92),
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: TextButton(
+          key: const ValueKey<String>('onboard-skip'),
+          onPressed: _finishOnboarding,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(64, 48),
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16.w),
+            shape: const StadiumBorder(),
+          ),
+          child: TextApp(
+            text: context.translate(LangKeys.onboardSkip),
+            theme: context.textStyle.copyWith(
+              fontSize: AppTypeScale.labelLarge.sp,
+              fontWeight: FontWeightHelper.semiBold,
+              color: scheme.onSurfaceVariant,
             ),
           ),
         ),
-      ],
+      ),
+    );
+  }
+
+  /// The one primary action, on the full measure.
+  ///
+  /// It reads "Next" while there is a page to go to and "Get started" on
+  /// the last, so the label always matches what pressing it does.
+  Widget _cta(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    // Intrinsic height with the theme's 48dp floor — no tight box
+    // clipping at 200% text scale (states §5.2).
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton(
+        key: const ValueKey<String>('onboard-next'),
+        onPressed: _next,
+        style: FilledButton.styleFrom(shape: const StadiumBorder()),
+        child: TextApp(
+          text: context.translate(
+            _isLast ? LangKeys.onboardCta : LangKeys.onboardNext,
+          ),
+          theme: context.textStyle.copyWith(
+            fontSize: AppTypeScale.labelLarge.sp,
+            fontWeight: FontWeightHelper.semiBold,
+            color: scheme.onPrimary,
+          ),
+        ),
+      ),
     );
   }
 }

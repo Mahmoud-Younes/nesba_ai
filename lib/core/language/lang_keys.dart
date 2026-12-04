@@ -49,6 +49,7 @@ class LangKeys {
   static const String verdict1 = 'verdict_1';
   static const String verdict2 = 'verdict_2';
   static const String verdict3 = 'verdict_3';
+  static const String verdict4 = 'verdict_4';
   static const String verdictWhy = 'verdict_why';
   static const String estimateChip = 'estimate_chip';
   static const String confidenceHigh = 'confidence_high';
@@ -68,6 +69,7 @@ class LangKeys {
   static const String macrosRow = 'macros_row';
   static const String adviceLabel = 'advice_label';
   static const String lighterSwapCta = 'lighter_swap_cta';
+  static const String heartierSwapCta = 'heartier_swap_cta';
   static const String editDescription = 'edit_description';
   static const String reAnalyze = 're_analyze';
   static const String saveCta = 'save_cta';
@@ -113,9 +115,12 @@ class LangKeys {
   static const String pairOriginal = 'pair_original';
   static const String pairAlternative = 'pair_alternative';
   static const String savingsLine = 'savings_line';
+  static const String addsLine = 'adds_line';
+  static const String mealDetailTitle = 'meal_detail_title';
   static const String fitChip = 'fit_chip';
   static const String tryLine = 'try_line';
   static const String swapCta = 'swap_cta';
+  static const String swapApplied = 'swap_applied';
   static const String bookmarkCta = 'bookmark_cta';
 
   // --- Empty states (copy-deck §2.6) ---
@@ -186,6 +191,7 @@ class LangKeys {
   static const String onboardTitle3 = 'onboard_title_3';
   static const String onboardBody3 = 'onboard_body_3';
   static const String onboardCta = 'onboard_cta';
+  static const String onboardNext = 'onboard_next';
   static const String onboardSkip = 'onboard_skip';
   static const String onboardPageSemantics = 'onboard_page_semantics';
   static const String settingsLanguageLabel = 'settings_language_label';
@@ -249,6 +255,8 @@ class LangKeys {
   static const String activitySedentary = 'activity_sedentary';
   static const String activityLight = 'activity_light';
   static const String activityModerate = 'activity_moderate';
+  static const String profileActivityLabel = 'profile_activity_label';
+  static const String profileGoalLabel = 'profile_goal_label';
   static const String activityHigh = 'activity_high';
   static const String goalFatLoss = 'goal_fat_loss';
   static const String goalMuscleGain = 'goal_muscle_gain';

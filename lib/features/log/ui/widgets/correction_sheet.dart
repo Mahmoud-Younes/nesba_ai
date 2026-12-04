@@ -85,8 +85,9 @@ class CorrectionSheet extends StatefulWidget {
       elevation: 2,
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(AppRadius.large.r)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.large.r),
+        ),
       ),
       constraints: BoxConstraints(
         maxHeight: 0.85 * MediaQuery.sizeOf(context).height,
@@ -128,8 +129,9 @@ class _CorrectionSheetState extends State<CorrectionSheet> {
     // scales FROM the current amount, it does not re-apply the quantity.
     _multiplier = 1.0;
     _selectedUnit = widget.item.unit;
-    _gramsController =
-        TextEditingController(text: widget.item.grams?.toString() ?? '');
+    _gramsController = TextEditingController(
+      text: widget.item.grams?.toString() ?? '',
+    );
     _edited = widget.item.isEdited;
   }
 
@@ -159,13 +161,13 @@ class _CorrectionSheetState extends State<CorrectionSheet> {
   }
 
   MealItem _liveItem() => widget.item.copyWith(
-        // The multiplier adjusts the analyzed amount, not replaces it.
-        quantityMultiplier: widget.item.quantityMultiplier * _multiplier,
-        grams: _typedGrams() ?? widget.item.grams,
-        unit: _selectedUnit,
-        kcal: _liveKcal(),
-        isEdited: _edited,
-      );
+    // The multiplier adjusts the analyzed amount, not replaces it.
+    quantityMultiplier: widget.item.quantityMultiplier * _multiplier,
+    grams: _typedGrams() ?? widget.item.grams,
+    unit: _selectedUnit,
+    kcal: _liveKcal(),
+    isEdited: _edited,
+  );
 
   // «الأساس + الفرق»: mealBaseKcal + this item's live kcal.
   int _liveMealKcal() => widget.mealBaseKcal + _liveKcal();
@@ -302,10 +304,7 @@ class _CorrectionSheetState extends State<CorrectionSheet> {
                 ),
               ),
             ),
-            if (_edited) ...[
-              SizedBox(width: 8.w),
-              const EditedChip(),
-            ],
+            if (_edited) ...[SizedBox(width: 8.w), const EditedChip()],
           ],
         ),
         SizedBox(height: 4.h),
@@ -384,16 +383,17 @@ class _CorrectionSheetState extends State<CorrectionSheet> {
   }
 
   String _unitKey(MealUnit unit) => switch (unit) {
-        MealUnit.piece => LangKeys.unitPiece,
-        MealUnit.cup => LangKeys.unitCup,
-        MealUnit.gram => LangKeys.unitGram,
-        MealUnit.spoon => LangKeys.unitSpoon,
-      };
+    MealUnit.piece => LangKeys.unitPiece,
+    MealUnit.cup => LangKeys.unitCup,
+    MealUnit.gram => LangKeys.unitGram,
+    MealUnit.spoon => LangKeys.unitSpoon,
+  };
 
   // «≈ 210 سعرة» — the ≈ stays while the value is still an estimate (§1.4).
   Widget _liveKcalLine(BuildContext context, ColorScheme scheme) {
     return TextApp(
-      text: '≈ \u2066${formatCalories(_liveKcal())}\u2069 ${widget.kcalUnitText}',
+      text:
+          '≈ \u2066${formatCalories(_liveKcal())}\u2069 ${widget.kcalUnitText}',
       theme: context.textStyle.copyWith(
         fontSize: 24.sp,
         fontWeight: FontWeightHelper.semiBold,
@@ -426,7 +426,8 @@ class _CorrectionSheetState extends State<CorrectionSheet> {
             ),
             SizedBox(height: 4.h),
             TextApp(
-              text: '${_macroText(context.translate(LangKeys.macroProtein), widget.mealProteinGrams)}'
+              text:
+                  '${_macroText(context.translate(LangKeys.macroProtein), widget.mealProteinGrams)}'
                   ' · ${_macroText(context.translate(LangKeys.macroCarbs), widget.mealCarbsGrams)}'
                   ' · ${_macroText(context.translate(LangKeys.macroFat), widget.mealFatGrams)}',
               theme: context.textStyle.copyWith(

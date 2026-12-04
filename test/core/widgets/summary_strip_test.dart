@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart'
-    show SemanticsHandle, SemanticsNode;
+import 'package:flutter/semantics.dart' show SemanticsHandle, SemanticsNode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nesba_ai/core/widgets/calorie_ring.dart';
 import 'package:nesba_ai/core/widgets/summary_strip.dart';
@@ -14,8 +13,9 @@ void main() {
   SummaryStrip strip(WidgetTester tester) =>
       tester.widget<SummaryStrip>(find.byType(SummaryStrip));
 
-  testWidgets('noGoal shows the noGoal copy with no numeric path',
-      (WidgetTester tester) async {
+  testWidgets('noGoal shows the noGoal copy with no numeric path', (
+    WidgetTester tester,
+  ) async {
     await pumpNesbaWidget(
       tester,
       const SummaryStrip(
@@ -26,14 +26,21 @@ void main() {
     );
 
     expect(find.text('بدون هدف'), findsOneWidget);
-    expect(find.textContaining('/'), findsNothing,
-        reason: 'no goal means no numbers path at all');
-    expect(find.byType(InkWell), findsNothing,
-        reason: 'the strip is not tappable without onTap');
+    expect(
+      find.textContaining('/'),
+      findsNothing,
+      reason: 'no goal means no numbers path at all',
+    );
+    expect(
+      find.byType(InkWell),
+      findsNothing,
+      reason: 'the strip is not tappable without onTap',
+    );
   });
 
-  testWidgets('withGoal shows the isolated numeric path alone',
-      (WidgetTester tester) async {
+  testWidgets('withGoal shows the isolated numeric path alone', (
+    WidgetTester tester,
+  ) async {
     await pumpNesbaWidget(
       tester,
       const SummaryStrip(
@@ -47,15 +54,17 @@ void main() {
     expect(find.textContaining('بدون هدف'), findsNothing);
 
     // The embedded ring is the mini variant fed with the same numbers.
-    final CalorieRing ring =
-        tester.widget<CalorieRing>(find.byType(CalorieRing));
+    final CalorieRing ring = tester.widget<CalorieRing>(
+      find.byType(CalorieRing),
+    );
     expect(ring.variant, CalorieRingVariant.mini);
     expect(ring.consumed, 1240);
     expect(ring.goal, 2000);
   });
 
-  testWidgets('statusText joins the numbers after the «·» separator',
-      (WidgetTester tester) async {
+  testWidgets('statusText joins the numbers after the «·» separator', (
+    WidgetTester tester,
+  ) async {
     await pumpNesbaWidget(
       tester,
       const SummaryStrip(
@@ -69,8 +78,9 @@ void main() {
     expect(find.text('$numericLine · فاضل 760'), findsOneWidget);
   });
 
-  testWidgets('onTap makes the whole strip tappable',
-      (WidgetTester tester) async {
+  testWidgets('onTap makes the whole strip tappable', (
+    WidgetTester tester,
+  ) async {
     int taps = 0;
     await pumpNesbaWidget(
       tester,
@@ -95,8 +105,9 @@ void main() {
     expect(taps, 1);
   });
 
-  testWidgets('semantics button flag follows onTap only',
-      (WidgetTester tester) async {
+  testWidgets('semantics button flag follows onTap only', (
+    WidgetTester tester,
+  ) async {
     final SemanticsHandle handle = tester.ensureSemantics();
     await pumpNesbaWidget(
       tester,

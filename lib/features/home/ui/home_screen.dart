@@ -18,8 +18,28 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Coming back to the app after midnight: both gates must show the new day.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    sl<ReviewCubit>().refreshIfDayChanged();
+    sl<LogCubit>().loadTodayMeals();
+  }
 
   void _goTo(int index) {
     if (index != _currentIndex) {
@@ -29,7 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // Spec §3.1: today's data is one truth — the gate that just surfaced
     // re-reads it (a save on سجّل reaches راجع, a delete reaches back).
     if (index == 0) sl<LogCubit>().loadTodayMeals();
-    if (index == 1) sl<ReviewCubit>().load();
+    if (index == 1) sl<ReviewCubit>().refreshIfDayChanged();
   }
 
   // G-12 «سجّلها تاني» — seed a clean log draft and jump to the gate.
@@ -40,11 +60,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String _tabName(int index) => switch (index) {
-        0 => 'log',
-        1 => 'review',
-        2 => 'swaps',
-        _ => 'unknown',
-      };
+    0 => 'log',
+    1 => 'review',
+    2 => 'swaps',
+    _ => 'unknown',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -54,10 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
         index: _currentIndex,
         children: <Widget>[
           LogScreen(onGoToReview: () => _goTo(1)),
-          ReviewScreen(
-            onGoToLog: () => _goTo(0),
-            onRelogMeal: _relogMeal,
-          ),
+          ReviewScreen(onGoToLog: () => _goTo(0), onRelogMeal: _relogMeal),
           SwapsScreen(onGoToLog: () => _goTo(0)),
         ],
       ),

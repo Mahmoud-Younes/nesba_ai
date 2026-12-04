@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -5,6 +7,10 @@ import 'package:nesba_ai/core/common/animations/animate_do.dart';
 import 'package:nesba_ai/core/common/widgets/text_app.dart';
 import 'package:nesba_ai/core/di/injection_container.dart';
 import 'package:nesba_ai/core/extensions/context_extension.dart';
+import 'package:nesba_ai/core/firebase/app_error.dart';
+import 'package:nesba_ai/features/swaps/ui/swaps_screen.dart';
+import 'package:nesba_ai/core/firebase/profile_repo.dart';
+import 'package:nesba_ai/core/firebase/user_profile.dart';
 import 'package:nesba_ai/core/helpers/spacing.dart';
 import 'package:nesba_ai/core/language/lang_keys.dart';
 import 'package:nesba_ai/core/routes/app_routes.dart';
@@ -15,6 +21,7 @@ import 'package:nesba_ai/core/widgets/nes_screen_body.dart';
 import 'package:nesba_ai/core/widgets/nes_section_card.dart';
 import 'package:nesba_ai/core/widgets/calorie_ring.dart';
 import 'package:nesba_ai/core/widgets/chips/example_chips.dart';
+import 'package:nesba_ai/core/widgets/chips/sync_badge.dart';
 import 'package:nesba_ai/core/widgets/feedback/error_card.dart';
 import 'package:nesba_ai/core/widgets/feedback/skeleton_card.dart';
 import 'package:nesba_ai/core/widgets/feedback/undo_snackbar.dart';
@@ -52,6 +59,17 @@ class _LogScreenState extends State<LogScreen> {
 
   /// savedMealId of the previous state — drives the save/undo side effects.
   String? _prevSavedMealId;
+  LogStatus? _prevStatus;
+  AppError? _lastShownError;
+  late final Stream<UserProfile> _profileStream = _watchProfile();
+
+  Stream<UserProfile> _watchProfile() {
+    try {
+      return sl<ProfileRepository>().watch();
+    } on Object {
+      return const Stream<UserProfile>.empty();
+    }
+  }
 
   @override
   void dispose() {
@@ -70,20 +88,41 @@ class _LogScreenState extends State<LogScreen> {
       create: (context) => sl<LogCubit>()..loadTodayMeals(),
       child: BlocBuilder<LogCubit, LogState>(
         builder: (context, state) {
-          return BlocListener<LogCubit, LogState>(
-            listener: (context, state) => _onStateChanged(context, state),
-            child: Scaffold(
-              backgroundColor: Theme.of(context).colorScheme.surface,
-              appBar: NesAppBar(
-                onSettingsTap: () async {
-                  await context.pushName(AppRoutes.settings);
-                  if (context.mounted) {
-                    context.read<LogCubit>().loadTodayMeals();
+          return StreamBuilder<UserProfile>(
+            stream: _profileStream,
+            builder: (context, profileSnapshot) {
+              final String preferenceText =
+                  profileSnapshot.data?.preferenceText ?? '';
+              return BlocListener<LogCubit, LogState>(
+                listener: (context, state) {
+                  _onStateChanged(context, state);
+                  if (state.error != _lastShownError) {
+                    _lastShownError = state.error;
+                    if (state.error case final AppError error) {
+                      _showFailureSnackBar(context, error);
+                    }
                   }
                 },
-              ),
-              body: SafeArea(child: _body(context, state)),
-            ),
+                child: Scaffold(
+                  backgroundColor: Theme.of(context).colorScheme.surface,
+                  appBar: NesAppBar(
+                    onSettingsTap: () async {
+                      await context.pushName(AppRoutes.settings);
+                      if (context.mounted) {
+                        context.read<LogCubit>().loadTodayMeals();
+                      }
+                    },
+                  ),
+                  body: SafeArea(
+                    child: _body(
+                      context,
+                      state,
+                      preferenceText: preferenceText,
+                    ),
+                  ),
+                ),
+              );
+            },
           );
         },
       ),
@@ -95,7 +134,11 @@ class _LogScreenState extends State<LogScreen> {
   // undo lands the card returns with its text back in the field.
   void _onStateChanged(BuildContext context, LogState state) {
     final LogCubit cubit = context.read<LogCubit>();
-    if (_prevSavedMealId == null && state.savedMealId != null) {
+    if (_prevStatus == LogStatus.result &&
+        state.status == LogStatus.saved &&
+        _prevSavedMealId == null &&
+        state.savedMealId != null &&
+        state.error == null) {
       _expandedForResult = null;
       _controller.clear();
       ScaffoldMessenger.of(context)
@@ -116,6 +159,7 @@ class _LogScreenState extends State<LogScreen> {
         ..selection = TextSelection.collapsed(offset: text.length);
     }
     _prevSavedMealId = state.savedMealId;
+    _prevStatus = state.status;
     // External drafts (G-12 «سجّلها تاني») seed the local text field.
     if (state.status == LogStatus.draft &&
         state.description != _controller.text) {
@@ -125,10 +169,33 @@ class _LogScreenState extends State<LogScreen> {
     }
   }
 
+  void _showFailureSnackBar(BuildContext context, AppError error) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          backgroundColor: scheme.errorContainer,
+          duration: const Duration(seconds: 4),
+          content: TextApp(
+            text: context.translate(error.copyKey),
+            theme: context.textStyle.copyWith(
+              fontSize: AppTypeScale.bodyMedium.sp,
+              color: scheme.onErrorContainer,
+            ),
+          ),
+        ),
+      );
+  }
+
   // Quad contract (§2.0): strip (A) → composer (B) → result (C) → ledger (D).
   // Each block is a card on the shared 480dp measure, so the gate reads as
   // four grouped surfaces rather than controls loose on the background.
-  Widget _body(BuildContext context, LogState state) {
+  Widget _body(
+    BuildContext context,
+    LogState state, {
+    required String preferenceText,
+  }) {
     return NesScreenBody(
       // The keyboard inset rides the scroll tail, so the CTA inside the
       // composer card can always be scrolled clear of the keyboard.
@@ -145,7 +212,7 @@ class _LogScreenState extends State<LogScreen> {
           verticalSpace(AppSpacing.s16),
           _composerSection(context, state),
           verticalSpace(AppSpacing.s16),
-          _resultArea(context, state),
+          _resultArea(context, state, preferenceText),
           verticalSpace(AppSpacing.s16),
           // First-run: no empty ledger block — dead space is banned (§2.1).
           if (state.todayMeals.isNotEmpty) _miniLedger(context, state),
@@ -314,7 +381,11 @@ class _LogScreenState extends State<LogScreen> {
   // old card dimmed in place on a re-analysis (states §1.3 — no flash, no
   // blank), timeout card alone when nothing survived, wired ResultCard with
   // the save morph.
-  Widget _resultArea(BuildContext context, LogState state) {
+  Widget _resultArea(
+    BuildContext context,
+    LogState state,
+    String preferenceText,
+  ) {
     if (state.status == LogStatus.analyzing) {
       final AnalysisResult? existing = state.result;
       if (existing != null) {
@@ -326,7 +397,7 @@ class _LogScreenState extends State<LogScreen> {
                 ? Duration.zero
                 : const Duration(milliseconds: 300),
             opacity: 0.4,
-            child: _resultCard(context, state, existing),
+            child: _resultCard(context, state, existing, preferenceText),
           ),
         );
       }
@@ -355,7 +426,7 @@ class _LogScreenState extends State<LogScreen> {
           transitionBuilder: (Widget child, Animation<double> animation) =>
               _morphTransition(context, child, animation),
           child: state.savedMealId == null
-              ? _resultCard(context, state, result)
+              ? _resultCard(context, state, result, preferenceText)
               : const SizedBox.shrink(key: ValueKey<String>('log-saved-slot')),
         ),
       ),
@@ -415,11 +486,13 @@ class _LogScreenState extends State<LogScreen> {
     BuildContext context,
     LogState state,
     AnalysisResult result,
+    String preferenceText,
   ) {
     final LogCubit cubit = context.read<LogCubit>();
     return ResultCard(
       key: const ValueKey<String>('log-result-card'),
       result: result,
+      preferenceText: preferenceText,
       isExpanded: state.isDetailsExpanded,
       isStale: state.isStale,
       isTimeout: state.isTimeout,
@@ -432,13 +505,37 @@ class _LogScreenState extends State<LogScreen> {
           _openCorrectionSheet(context, index, item),
       // TODO(swaps): add-item flow lands with its own task — no-op for now.
       onAddItem: () {},
-      // TODO(swaps): teaser deep-links to S09 meal-context swaps — no-op.
-      onTeaserTap: () {},
+      onTeaserTap: () => _openMealSwaps(context, result),
       onReanalyze: cubit.reAnalyze,
       onKeep: cubit.keepResult,
       kcalUnitText: _kcalUnitText(context),
       macroUnitText: _macroUnitText(context),
     );
+  }
+
+  // S09: the lighter-meal teaser opens suggestions for this meal. The
+  // alternatives travel with the analysis, so an unsaved meal works too.
+  Future<void> _openMealSwaps(
+    BuildContext context,
+    AnalysisResult result,
+  ) async {
+    final LogCubit cubit = context.read<LogCubit>();
+    final bool? swapped = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (BuildContext routeContext) => SwapsScreen(
+          mealContextDescription: result.descriptionEcho,
+          seedAlternatives: result.alternatives,
+          mealKcal: result.kcal,
+          onGoToLog: () => Navigator.of(routeContext).pop(),
+          onSwapApplied: () => Navigator.of(routeContext).pop(true),
+        ),
+      ),
+    );
+    if (swapped != true) return;
+    // The user took the replacement: drop the analysis it replaced and
+    // refresh today's list and calorie ring with the saved swap.
+    cubit.prefillMeal('');
+    await cubit.loadTodayMeals();
   }
 
   // «عدّل الوصف» (§2.3): the text goes back to the field untouched — expand,
@@ -578,8 +675,9 @@ class _LogScreenState extends State<LogScreen> {
     final Widget rowWidget = LedgerRow(
       name: row['name'] as String? ?? '',
       mealType: _mealTypeFor(row),
-      timeText: row['time'] as String? ?? '',
+      timeText: mealRowTime(context, row),
       kcalText: formatCalories(row['kcal'] as int? ?? 0),
+      badge: SyncBadge(status: _syncStatusFor(row)),
     );
     final String? savedMealId = state.savedMealId;
     if (savedMealId == null || row['id'] != savedMealId) {
@@ -602,5 +700,11 @@ class _LogScreenState extends State<LogScreen> {
     'dinner' => MealType.dinner,
     'snack' => MealType.snack,
     _ => MealType.breakfast,
+  };
+
+  SyncStatus _syncStatusFor(Map<String, dynamic> row) => switch (row['sync']) {
+    'pending' => SyncStatus.pending,
+    'failed' => SyncStatus.failed,
+    _ => SyncStatus.ok,
   };
 }

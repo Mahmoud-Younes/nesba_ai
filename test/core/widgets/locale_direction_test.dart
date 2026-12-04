@@ -6,8 +6,9 @@ import 'package:nesba_ai/core/extensions/context_extension.dart';
 import '../../helpers/pump_app.dart';
 
 void main() {
-  testWidgets('en locale renders the english copy in an ltr directionality',
-      (WidgetTester tester) async {
+  testWidgets('en locale renders the english copy in an ltr directionality', (
+    WidgetTester tester,
+  ) async {
     await pumpNesbaWidget(
       tester,
       Builder(

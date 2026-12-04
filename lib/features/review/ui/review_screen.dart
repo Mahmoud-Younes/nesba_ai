@@ -6,6 +6,7 @@ import 'package:nesba_ai/core/common/animations/animate_do.dart';
 import 'package:nesba_ai/core/common/widgets/text_app.dart';
 import 'package:nesba_ai/core/di/injection_container.dart';
 import 'package:nesba_ai/core/extensions/context_extension.dart';
+import 'package:nesba_ai/core/firebase/app_error.dart';
 import 'package:nesba_ai/core/helpers/spacing.dart';
 import 'package:nesba_ai/core/language/lang_keys.dart';
 import 'package:nesba_ai/core/routes/app_routes.dart';
@@ -24,6 +25,7 @@ import 'package:nesba_ai/core/widgets/rows/macro_grid.dart';
 import 'package:nesba_ai/core/widgets/rows/macro_row.dart';
 import 'package:nesba_ai/features/review/data/models/week_summary.dart';
 import 'package:nesba_ai/features/review/logic/review_cubit.dart';
+import 'package:nesba_ai/features/review/ui/meal_detail_screen.dart';
 import 'package:nesba_ai/features/review/ui/widgets/meals_list.dart';
 import 'package:nesba_ai/features/review/ui/widgets/segmented_day_week.dart';
 import 'package:nesba_ai/features/review/ui/widgets/week_chart.dart';
@@ -471,17 +473,21 @@ class ReviewScreen extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                isOver ? Icons.trending_up : Icons.trending_down,
-                size: 20.r,
-                color: isOver
-                    ? context.color.chartOverTarget!
-                    : context.color.chartUnderTarget!,
-              ),
-              SizedBox(width: 6.w),
+              // No goal means no direction. Showing a trend icon there
+              // claims a comparison that the screen cannot make.
+              if (hasGoal) ...<Widget>[
+                Icon(
+                  isOver ? Icons.trending_up : Icons.trending_down,
+                  size: 20.r,
+                  color: isOver
+                      ? context.color.chartOverTarget!
+                      : context.color.chartUnderTarget!,
+                ),
+                SizedBox(width: 6.w),
+              ],
               Flexible(
                 child: TextApp(
-                  text: _statusLine(context, consumed, goal, isOver),
+                  text: _statusLine(context, consumed, goal, hasGoal, isOver),
                   theme: context.textStyle.copyWith(
                     fontSize: AppTypeScale.bodyMedium.sp,
                     fontWeight: FontWeightHelper.medium,
@@ -503,8 +509,11 @@ class ReviewScreen extends StatelessWidget {
     BuildContext context,
     int consumed,
     int goal,
+    bool hasGoal,
     bool isOver,
   ) {
+    // A missing goal is a state, not the number zero. Never subtract from it.
+    if (!hasGoal) return context.translate(LangKeys.noGoal);
     final String template = context.translate(
       isOver ? LangKeys.overGoalLabel : LangKeys.underGoalLabel,
     );
@@ -523,7 +532,7 @@ class ReviewScreen extends StatelessWidget {
     final String numbers = hasGoal
         ? '\u2066${formatCalories(consumed)} / ${formatCalories(goal)}\u2069'
         : formatCalories(consumed);
-    final String status = _statusLine(context, consumed, goal, isOver);
+    final String status = _statusLine(context, consumed, goal, hasGoal, isOver);
     return '${context.translate(LangKeys.ringLabel)}: $numbers $status';
   }
 
@@ -534,8 +543,14 @@ class ReviewScreen extends StatelessWidget {
     if (macros == null) return const SizedBox.shrink();
     final Map<String, dynamic> summary =
         state.summary ?? const <String, dynamic>{};
+    final int proteinGoal = (summary['proteinGoal'] as num? ?? 0).toInt();
+    final int carbsGoal = (summary['carbsGoal'] as num? ?? 0).toInt();
+    final int fatGoal = (summary['fatGoal'] as num? ?? 0).toInt();
     return NesSectionCard(
       child: MacroGrid(
+        proteinOver: proteinGoal > 0 && macros.protein > proteinGoal,
+        carbsOver: carbsGoal > 0 && macros.carbs > carbsGoal,
+        fatOver: fatGoal > 0 && macros.fat > fatGoal,
         protein: (
           current: formatCalories(macros.protein),
           target: formatCalories((summary['proteinGoal'] as num? ?? 0).toInt()),
@@ -561,14 +576,24 @@ class ReviewScreen extends StatelessWidget {
       title: context.translate(LangKeys.mealsHeader),
       child: MealsList(
         meals: state.meals,
-        onMealTap: (_) {
-          // TODO(meal-detail): view/edit route — needs its own ticket.
-        },
+        // History view: the saved analysis, nothing editable.
+        onMealTap: (Map<String, dynamic> row) => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => MealDetailScreen(meal: row)),
+        ),
         onRelogMeal: onRelogMeal,
         onRetrySync: (Map<String, dynamic> row) =>
             context.read<ReviewCubit>().retrySync(row),
-        onDeleteMeal: (Map<String, dynamic> row) {
-          context.read<ReviewCubit>().removeMeal(row);
+        onDeleteMeal: (Map<String, dynamic> row) async {
+          final ReviewCubit cubit = context.read<ReviewCubit>();
+          await cubit.removeMeal(row['id'] as String? ?? '');
+          if (!context.mounted) return;
+          final AppError? error = cubit.state.writeError;
+          if (error != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(context.translate(error.copyKey))),
+            );
+            return;
+          }
           final String name = row['name'] as String? ?? '';
           final String message = context
               .translate(LangKeys.itemRemovedSnackbar)

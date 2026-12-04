@@ -106,11 +106,7 @@ class Composer extends StatelessWidget {
             onPressed: onClear,
             padding: EdgeInsets.zero,
             constraints: BoxConstraints(minWidth: 48.w, minHeight: 48.h),
-            icon: Icon(
-              Icons.clear,
-              size: 24.r,
-              color: scheme.onSurfaceVariant,
-            ),
+            icon: Icon(Icons.clear, size: 24.r, color: scheme.onSurfaceVariant),
           ),
         );
       },

@@ -1,20 +1,19 @@
+import 'package:nesba_ai/core/firebase/app_error.dart';
 import 'package:nesba_ai/features/review/data/models/week_summary.dart';
+import 'package:nesba_ai/core/firebase/meal_row.dart';
+
+/// فشل كتابة رفضه الخادم. الـ cubit بيحوّله لرسالة معتمدة،
+/// ومفيش استثناء Firebase خام بيطلع من طبقة البيانات.
+class MealWriteException implements Exception {
+  const MealWriteException(this.error);
+  final AppError error;
+}
 
 abstract class ReviewRepo {
-  /// Full day rows — newest grouping first; each row carries
-  /// name/mealType/kcal/time/groupLabel (group copy comes pre-baked).
+  Stream<List<MealRow>> watchTodayMeals();
   Future<List<Map<String, dynamic>>> todayMeals();
-
-  /// Day totals — consumed/goal kcal + macro grams.
   Future<Map<String, dynamic>> todaySummary();
-
-  /// Last seven days + weekly macro grams for the week view (S07).
   Future<WeekSummary> weekSummary();
-
-  /// Swipe-delete persistence — the shared today truth drops the row so the
-  /// log gate cannot resurrect it on its next read.
-  void removeMeal(String id);
-
-  /// Undo of [removeMeal] — same index, same row.
-  void restoreMeal(int index, Map<String, dynamic> row);
+  Future<void> removeMeal(String mealId);
+  Future<void> restoreMeal(String mealId);
 }

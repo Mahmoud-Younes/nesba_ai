@@ -49,8 +49,9 @@ class SyncBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (background, onBackground, icon) =
-        _visual(Theme.of(context).colorScheme);
+    final (background, onBackground, icon) = _visual(
+      Theme.of(context).colorScheme,
+    );
     final borderRadius = BorderRadius.circular(4.r);
     final content = Padding(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),

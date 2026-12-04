@@ -20,16 +20,17 @@ void main() {
       .painter!;
 
   SizedBox ringBox(WidgetTester tester) => tester.widget<SizedBox>(
-        find.descendant(
-          of: find.byType(CalorieRing),
-          matching: find.byWidgetPredicate(
-            (Widget w) => w is SizedBox && w.width != null && w.width == w.height,
-          ),
-        ),
-      );
+    find.descendant(
+      of: find.byType(CalorieRing),
+      matching: find.byWidgetPredicate(
+        (Widget w) => w is SizedBox && w.width != null && w.width == w.height,
+      ),
+    ),
+  );
 
-  testWidgets('noGoal renders the bare track: paint state ignores consumed',
-      (WidgetTester tester) async {
+  testWidgets('noGoal renders the bare track: paint state ignores consumed', (
+    WidgetTester tester,
+  ) async {
     await pumpNesbaWidget(
       tester,
       const CalorieRing(consumed: 500, goal: null, semanticsLabel: 'سعرات'),
@@ -42,8 +43,11 @@ void main() {
       tester,
       const CalorieRing(consumed: 1999, goal: null, semanticsLabel: 'سعرات'),
     );
-    expect(bareSmall.shouldRepaint(ringPainter(tester)), isFalse,
-        reason: 'no goal means no arc: nothing drawn scales with consumed');
+    expect(
+      bareSmall.shouldRepaint(ringPainter(tester)),
+      isFalse,
+      reason: 'no goal means no arc: nothing drawn scales with consumed',
+    );
 
     // Adding a goal (same under-target colors, same stroke) must repaint —
     // the only changing piece is the progress sweep the track lacked.
@@ -51,12 +55,16 @@ void main() {
       tester,
       const CalorieRing(consumed: 500, goal: 1000, semanticsLabel: 'سعرات'),
     );
-    expect(bareSmall.shouldRepaint(ringPainter(tester)), isTrue,
-        reason: 'a goal adds the progress arc over the bare track');
+    expect(
+      bareSmall.shouldRepaint(ringPainter(tester)),
+      isTrue,
+      reason: 'a goal adds the progress arc over the bare track',
+    );
   });
 
-  testWidgets('withGoal renders the grouped count and hero caption',
-      (WidgetTester tester) async {
+  testWidgets('withGoal renders the grouped count and hero caption', (
+    WidgetTester tester,
+  ) async {
     await pumpNesbaWidget(
       tester,
       const CalorieRing(
@@ -69,12 +77,16 @@ void main() {
 
     expect(find.text('1,200'), findsOneWidget);
     expect(find.text('من 2,000 سعرة'), findsOneWidget);
-    expect(find.text('2,000'), findsNothing,
-        reason: 'the goal lives in the caption only, not as a raw number');
+    expect(
+      find.text('2,000'),
+      findsNothing,
+      reason: 'the goal lives in the caption only, not as a raw number',
+    );
   });
 
-  testWidgets('over goal flips the arc color at an identical full sweep',
-      (WidgetTester tester) async {
+  testWidgets('over goal flips the arc color at an identical full sweep', (
+    WidgetTester tester,
+  ) async {
     await pumpNesbaWidget(
       tester,
       const CalorieRing(consumed: 2500, goal: 2000, semanticsLabel: 'سعرات'),
@@ -88,12 +100,16 @@ void main() {
       tester,
       const CalorieRing(consumed: 2000, goal: 2000, semanticsLabel: 'سعرات'),
     );
-    expect(over.shouldRepaint(ringPainter(tester)), isTrue,
-        reason: 'over goal must switch the arc to the over-target color');
+    expect(
+      over.shouldRepaint(ringPainter(tester)),
+      isTrue,
+      reason: 'over goal must switch the arc to the over-target color',
+    );
   });
 
-  testWidgets('hero and mini variants size 140r/40r, caption hero only',
-      (WidgetTester tester) async {
+  testWidgets('hero and mini variants size 140r/40r, caption hero only', (
+    WidgetTester tester,
+  ) async {
     await pumpNesbaWidget(
       tester,
       const CalorieRing(
@@ -118,12 +134,16 @@ void main() {
     );
     expect(ringBox(tester).width, 40.r);
     expect(find.text('1,240'), findsOneWidget);
-    expect(find.text('من 2,000 سعرة'), findsNothing,
-        reason: 'the caption is hero-only (spec §2.0-A)');
+    expect(
+      find.text('من 2,000 سعرة'),
+      findsNothing,
+      reason: 'the caption is hero-only (spec §2.0-A)',
+    );
   });
 
-  testWidgets('semanticsLabel reaches Semantics and hides the ring subtree',
-      (WidgetTester tester) async {
+  testWidgets('semanticsLabel reaches Semantics and hides the ring subtree', (
+    WidgetTester tester,
+  ) async {
     final SemanticsHandle handle = tester.ensureSemantics();
     await pumpNesbaWidget(
       tester,

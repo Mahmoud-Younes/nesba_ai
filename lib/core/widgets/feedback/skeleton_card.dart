@@ -54,8 +54,10 @@ class _SkeletonCardState extends State<SkeletonCard>
     double hi = 1;
     for (int i = 0; i < 20; i++) {
       final double mid = (lo + hi) / 2;
-      final Color candidate =
-          Color.alphaBlend(fg.withValues(alpha: mid), surface);
+      final Color candidate = Color.alphaBlend(
+        fg.withValues(alpha: mid),
+        surface,
+      );
       if (_contrast(candidate, surface) >= target) {
         hi = mid;
       } else {
@@ -98,7 +100,8 @@ class _SkeletonCardState extends State<SkeletonCard>
         ? _lineBox(height, base, null)
         : AnimatedBuilder(
             animation: _shimmer,
-            builder: (context, _) => _lineBox(height, base, _sweep(base, highlight)),
+            builder: (context, _) =>
+                _lineBox(height, base, _sweep(base, highlight)),
           );
     return Align(
       alignment: AlignmentDirectional.centerStart,

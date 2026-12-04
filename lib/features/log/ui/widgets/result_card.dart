@@ -32,10 +32,13 @@ class ResultCard extends StatelessWidget {
     this.isTimeout = false,
     this.isSaving = false,
     this.showDisclaimer = false,
+    this.preferenceText = '',
     this.onReanalyze,
     this.onKeep,
     this.kcalUnitText,
     this.macroUnitText,
+    this.readOnly = false,
+    this.showVerdict = true,
     super.key,
   });
 
@@ -47,6 +50,7 @@ class ResultCard extends StatelessWidget {
 
   /// Rendered once below the card (deck §2.8 — first result only).
   final bool showDisclaimer;
+  final String preferenceText;
 
   final VoidCallback onToggleExpand;
   final VoidCallback onSaveMeal;
@@ -67,6 +71,19 @@ class ResultCard extends StatelessWidget {
   /// in until the deck adds one (SummaryStrip.noGoalText precedent).
   final String? macroUnitText;
 
+  /// History view of a saved meal: the details are always open, items are
+  /// not tappable and there is no add / save / edit / swap action.
+  final bool readOnly;
+
+  /// False hides the verdict chip, for saved meals that predate stored
+  /// verdicts (a made-up «balanced» would be false information).
+  final bool showVerdict;
+
+  bool get _hasDetails =>
+      result.items.isNotEmpty ||
+      result.advice.trim().isNotEmpty ||
+      result.verdictWhy.trim().isNotEmpty;
+
   Verdict _chipVerdict(VerdictLevel level) {
     switch (level) {
       case VerdictLevel.balanced:
@@ -75,6 +92,8 @@ class ResultCard extends StatelessWidget {
         return Verdict.acceptable;
       case VerdictLevel.lighten:
         return Verdict.lighten;
+      case VerdictLevel.eatMore:
+        return Verdict.eatMore;
     }
   }
 
@@ -182,8 +201,10 @@ class ResultCard extends StatelessWidget {
             ),
           ),
         ),
-        horizontalSpace(AppSpacing.s8),
-        VerdictChip(verdict: _chipVerdict(result.verdict)),
+        if (showVerdict) ...<Widget>[
+          horizontalSpace(AppSpacing.s8),
+          VerdictChip(verdict: _chipVerdict(result.verdict)),
+        ],
       ],
     );
   }
@@ -234,7 +255,11 @@ class ResultCard extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   child: TextApp(
-                    text: context.translate(LangKeys.lighterSwapCta),
+                    text: context.translate(
+                      result.verdict == VerdictLevel.eatMore
+                          ? LangKeys.heartierSwapCta
+                          : LangKeys.lighterSwapCta,
+                    ),
                     theme: context.textStyle.copyWith(
                       fontSize: 14.sp,
                       fontWeight: FontWeightHelper.semiBold,
@@ -286,59 +311,69 @@ class ResultCard extends StatelessWidget {
   }
 
   Widget _expandedSection(BuildContext context, ColorScheme scheme) {
+    final bool showItems = !readOnly || result.items.isNotEmpty;
+    final bool showAdvice = !readOnly || result.advice.trim().isNotEmpty;
+    final bool showWhy = !readOnly || result.verdictWhy.trim().isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        TextApp(
-          text: context.translate(LangKeys.correctionSectionTitle),
-          theme: context.textStyle.copyWith(
-            fontSize: 14.sp,
-            fontWeight: FontWeightHelper.semiBold,
-            color: scheme.onSurface,
-          ),
-        ),
-        verticalSpace(AppSpacing.s4),
-        for (final (int index, MealItem item) in result.items.indexed) ...<Widget>[
-          ItemRow(
-            name: item.name,
-            amountText: _amountText(context, item),
-            kcalText: formatCalories(item.kcal),
-            lowConfidence: item.isLowConfidence,
-            edited: item.isEdited,
-            onTap: () => onItemTap(index, item),
+        if (showItems) ...<Widget>[
+          TextApp(
+            text: context.translate(LangKeys.correctionSectionTitle),
+            theme: context.textStyle.copyWith(
+              fontSize: 14.sp,
+              fontWeight: FontWeightHelper.semiBold,
+              color: scheme.onSurface,
+            ),
           ),
           verticalSpace(AppSpacing.s4),
+          for (final (int index, MealItem item)
+              in result.items.indexed) ...<Widget>[
+            ItemRow(
+              name: item.name,
+              amountText: _amountText(context, item),
+              kcalText: formatCalories(item.kcal),
+              lowConfidence: item.isLowConfidence,
+              edited: item.isEdited,
+              onTap: readOnly ? null : () => onItemTap(index, item),
+            ),
+            verticalSpace(AppSpacing.s4),
+          ],
+          if (!readOnly) _addItemRow(context, scheme),
         ],
-        _addItemRow(context, scheme),
-        verticalSpace(AppSpacing.s12),
-        TextApp(
-          text: context.translate(LangKeys.adviceLabel),
-          theme: context.textStyle.copyWith(
-            fontSize: 12.sp,
-            fontWeight: FontWeightHelper.semiBold,
-            color: scheme.onSurfaceVariant,
+        if (showItems && showAdvice) verticalSpace(AppSpacing.s12),
+        if (showAdvice) ...<Widget>[
+          TextApp(
+            text: context.translate(LangKeys.adviceLabel),
+            theme: context.textStyle.copyWith(
+              fontSize: 12.sp,
+              fontWeight: FontWeightHelper.semiBold,
+              color: scheme.onSurfaceVariant,
+            ),
           ),
-        ),
-        verticalSpace(AppSpacing.s4),
-        TextApp(
-          text: result.advice,
-          maxLines: 2,
-          theme: context.textStyle.copyWith(
-            fontSize: 14.sp,
-            fontWeight: FontWeightHelper.regular,
-            color: scheme.onSurface,
+          verticalSpace(AppSpacing.s4),
+          TextApp(
+            text: result.advice,
+            maxLines: readOnly ? null : 2,
+            theme: context.textStyle.copyWith(
+              fontSize: 14.sp,
+              fontWeight: FontWeightHelper.regular,
+              color: scheme.onSurface,
+            ),
           ),
-        ),
-        verticalSpace(AppSpacing.s8),
-        TextApp(
-          text: result.verdictWhy,
-          theme: context.textStyle.copyWith(
-            fontSize: 12.sp,
-            fontWeight: FontWeightHelper.regular,
-            color: scheme.onSurfaceVariant,
+        ],
+        if (showWhy) ...<Widget>[
+          verticalSpace(AppSpacing.s8),
+          TextApp(
+            text: result.verdictWhy,
+            theme: context.textStyle.copyWith(
+              fontSize: 12.sp,
+              fontWeight: FontWeightHelper.regular,
+              color: scheme.onSurfaceVariant,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -393,10 +428,7 @@ class ResultCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         if (isStale) ...<Widget>[
-          StaleGuardNotice(
-            onReanalyze: onReanalyze,
-            onKeep: onKeep,
-          ),
+          StaleGuardNotice(onReanalyze: onReanalyze, onKeep: onKeep),
           verticalSpace(AppSpacing.s12),
         ],
         // TODO(copy): err_timeout_actions is one combined «إعادة المحاولة /
@@ -429,20 +461,24 @@ class ResultCard extends StatelessWidget {
                 carbsText: _macroValue(result.carbsGrams),
                 fatText: _macroValue(result.fatGrams),
               ),
-              _divider(scheme),
-              _detailsToggle(context, scheme),
-              if (isExpanded) ...<Widget>[
+              if (!readOnly) ...<Widget>[
+                _divider(scheme),
+                _detailsToggle(context, scheme),
+              ],
+              if (readOnly ? _hasDetails : isExpanded) ...<Widget>[
                 _divider(scheme),
                 _expandedSection(context, scheme),
               ],
-              if (result.verdict != VerdictLevel.balanced) ...<Widget>[
+              if (!readOnly) ...<Widget>[
+                if (result.verdict != VerdictLevel.balanced) ...<Widget>[
+                  verticalSpace(AppSpacing.s12),
+                  _teaserRow(context, scheme),
+                ],
+                verticalSpace(AppSpacing.s16),
+                _saveButton(context, scheme),
                 verticalSpace(AppSpacing.s12),
-                _teaserRow(context, scheme),
+                _editButton(context, scheme),
               ],
-              verticalSpace(AppSpacing.s16),
-              _saveButton(context, scheme),
-              verticalSpace(AppSpacing.s12),
-              _editButton(context, scheme),
             ],
           ),
         ),
@@ -451,6 +487,35 @@ class ResultCard extends StatelessWidget {
           TextApp(
             text: context.translate(LangKeys.disclaimerInline),
             textAlign: TextAlign.start,
+            theme: context.textStyle.copyWith(
+              fontSize: 12.sp,
+              fontWeight: FontWeightHelper.regular,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+        if (preferenceText.trim().isNotEmpty) ...<Widget>[
+          verticalSpace(AppSpacing.s8),
+          TextApp(
+            text: context.translate(LangKeys.restrictionPreference),
+            theme: context.textStyle.copyWith(
+              fontSize: 12.sp,
+              fontWeight: FontWeightHelper.semiBold,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          verticalSpace(AppSpacing.s4),
+          TextApp(
+            text: preferenceText,
+            theme: context.textStyle.copyWith(
+              fontSize: 12.sp,
+              fontWeight: FontWeightHelper.regular,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          verticalSpace(AppSpacing.s4),
+          TextApp(
+            text: context.translate(LangKeys.restrictionUnchecked),
             theme: context.textStyle.copyWith(
               fontSize: 12.sp,
               fontWeight: FontWeightHelper.regular,
