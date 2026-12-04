@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:nesba_ai/core/di/injection_container.dart';
+import 'package:nesba_ai/core/extensions/context_extension.dart';
+import 'package:nesba_ai/core/firebase/profile_repo.dart';
 import 'package:nesba_ai/core/helpers/app_logger.dart';
+import 'package:nesba_ai/core/routes/app_routes.dart';
 import 'package:nesba_ai/core/widgets/nes_navigation_bar.dart';
 import 'package:nesba_ai/features/log/logic/log_cubit.dart';
 import 'package:nesba_ai/features/log/ui/log_screen.dart';
+import 'package:nesba_ai/features/onboarding/data/firebase_profile_writer.dart';
+import 'package:nesba_ai/features/onboarding/logic/first_login_profile_prompt.dart';
 import 'package:nesba_ai/features/review/logic/review_cubit.dart';
 import 'package:nesba_ai/features/review/ui/review_screen.dart';
 import 'package:nesba_ai/features/swaps/ui/swaps_screen.dart';
@@ -25,6 +30,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _promptForStats());
+  }
+
+  // First ever login: offer the stats form (save or skip) once. Every way
+  // into the shell (splash, sign-in, sign-up) passes through here.
+  Future<void> _promptForStats() async {
+    if (!mounted) return;
+    final bool shown = await runFirstLoginProfilePrompt(
+      profiles: sl<ProfileRepository>(),
+      openForm: () async {
+        if (mounted) await context.pushName(AppRoutes.profile);
+      },
+      markSkipped: () => sl<FirebaseProfileWriter>().markSkipped(),
+    );
+    if (!shown || !mounted) return;
+    // New stats can set a calorie goal; refresh both gates.
+    sl<LogCubit>().loadTodayMeals();
+    sl<ReviewCubit>().load();
   }
 
   @override
