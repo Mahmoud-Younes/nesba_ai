@@ -6,6 +6,7 @@ import 'package:nesba_ai/core/extensions/context_extension.dart';
 import 'package:nesba_ai/core/helpers/format_helpers.dart';
 import 'package:nesba_ai/core/language/lang_keys.dart';
 import 'package:nesba_ai/core/style/fonts/font_weight_helper.dart';
+import 'package:nesba_ai/core/style/theme/app_elevation.dart';
 import 'package:nesba_ai/features/review/data/models/week_summary.dart';
 
 /// S07 chart card — seven bars, oldest at the far left in both locales,
@@ -35,6 +36,7 @@ class WeekChart extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surfaceContainer,
         borderRadius: BorderRadius.circular(12.r),
+        boxShadow: AppElevation.card(scheme),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
