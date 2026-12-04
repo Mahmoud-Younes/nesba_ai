@@ -316,14 +316,6 @@ class SwapCubit extends Cubit<SwapState> {
     await load();
   }
 
-  void toggleBookmark(String pairId) {
-    final Set<String> bookmarked = Set<String>.of(state.bookmarked);
-    if (!bookmarked.remove(pairId)) {
-      bookmarked.add(pairId);
-    }
-    emit(state.copyWith(bookmarked: bookmarked));
-  }
-
   Future<void> _cancelSubscriptions() async {
     await _alternativesSub?.cancel();
     await _profileSub?.cancel();
