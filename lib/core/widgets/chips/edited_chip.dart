@@ -4,6 +4,7 @@ import 'package:nesba_ai/core/common/widgets/text_app.dart';
 import 'package:nesba_ai/core/extensions/context_extension.dart';
 import 'package:nesba_ai/core/language/lang_keys.dart';
 import 'package:nesba_ai/core/style/fonts/font_weight_helper.dart';
+import 'package:nesba_ai/core/style/theme/app_elevation.dart';
 
 class EditedChip extends StatelessWidget {
   const EditedChip({super.key});
@@ -16,6 +17,7 @@ class EditedChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.primaryContainer,
         borderRadius: BorderRadius.circular(4.r),
+        boxShadow: AppElevation.label(scheme),
       ),
       child: TextApp(
         text: context.translate(LangKeys.editedChip),
