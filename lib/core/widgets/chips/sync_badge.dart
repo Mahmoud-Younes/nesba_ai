@@ -4,6 +4,7 @@ import 'package:nesba_ai/core/common/widgets/text_app.dart';
 import 'package:nesba_ai/core/extensions/context_extension.dart';
 import 'package:nesba_ai/core/language/lang_keys.dart';
 import 'package:nesba_ai/core/style/fonts/font_weight_helper.dart';
+import 'package:nesba_ai/core/style/theme/app_elevation.dart';
 
 /// Ledger sync states: ok / pending / failed (failed is retry-tappable).
 enum SyncStatus { ok, pending, failed }
@@ -49,9 +50,8 @@ class SyncBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (background, onBackground, icon) = _visual(
-      Theme.of(context).colorScheme,
-    );
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final (background, onBackground, icon) = _visual(scheme);
     final borderRadius = BorderRadius.circular(4.r);
     final content = Padding(
       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
@@ -83,19 +83,26 @@ class SyncBadge extends StatelessWidget {
         decoration: BoxDecoration(
           color: background,
           borderRadius: borderRadius,
+          boxShadow: AppElevation.label(scheme),
         ),
         child: content,
       );
     }
-    return Material(
-      color: background,
-      borderRadius: borderRadius,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: InkWell(
-          onTap: onRetry,
-          borderRadius: borderRadius,
-          child: content,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        boxShadow: AppElevation.label(scheme),
+      ),
+      child: Material(
+        color: background,
+        borderRadius: borderRadius,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: InkWell(
+            onTap: onRetry,
+            borderRadius: borderRadius,
+            child: content,
+          ),
         ),
       ),
     );

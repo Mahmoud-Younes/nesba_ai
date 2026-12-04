@@ -11,6 +11,23 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nesba_ai/core/app/app_cubit/app_cubit.dart';
 import 'package:nesba_ai/core/di/injection_container.dart';
+import 'package:nesba_ai/core/firebase/auth_repo.dart';
+import 'package:nesba_ai/core/firebase/auth_session.dart';
+import 'package:nesba_ai/core/firebase/goal_repo.dart';
+import 'package:nesba_ai/core/firebase/goal_value.dart';
+import 'package:nesba_ai/core/firebase/meal_alternatives.dart';
+import 'package:nesba_ai/core/firebase/meals_repo.dart';
+import 'package:nesba_ai/core/firebase/profile_repo.dart';
+import 'package:nesba_ai/core/firebase/restriction_category.dart';
+import 'package:nesba_ai/features/log/data/repos/log_repo.dart';
+import 'package:nesba_ai/features/log/data/repos/mock_log_repo.dart';
+import 'package:nesba_ai/features/onboarding/data/profile_ports.dart';
+import 'package:nesba_ai/features/onboarding/logic/profile_cubit.dart';
+import 'package:nesba_ai/features/onboarding/widgets/profile_screen.dart';
+import 'package:nesba_ai/features/review/data/repos/mock_review_repo.dart';
+import 'package:nesba_ai/features/review/data/repos/review_repo.dart';
+import 'package:nesba_ai/features/review/ui/meal_detail_screen.dart';
+import 'package:nesba_ai/features/swaps/data/repos/swap_repo.dart';
 import 'package:nesba_ai/features/log/logic/log_cubit.dart';
 import 'package:nesba_ai/features/log/ui/log_screen.dart';
 import 'package:nesba_ai/features/login/ui/login_screen.dart';
@@ -22,6 +39,7 @@ import 'package:nesba_ai/features/sign_up/ui/sign_up_screen.dart';
 import 'package:nesba_ai/features/swaps/ui/swaps_screen.dart';
 import 'package:nesba_ai/features/splash/ui/widgets/splash_wordmark.dart';
 
+import '../../test/helpers/fakes/fake_repos.dart';
 import '../../test/helpers/pump_app.dart';
 
 /// Renders each screen off-device and writes one PNG per state.
@@ -58,6 +76,7 @@ Future<void> main() async {
   setUp(() async {
     await sl.reset();
     await setupInjector();
+    await _useFakes();
   });
 
   group('auth', () {
@@ -234,15 +253,60 @@ Future<void> main() async {
     });
   });
 
+  group('detail and profile', () {
+    testWidgets('meal detail', (WidgetTester tester) async {
+      await _pump(
+        tester,
+        MealDetailScreen(meal: _savedMeal),
+        locale: const Locale('en'),
+      );
+      await _save(tester, '24-meal-detail-en');
+    });
+
+    testWidgets('your stats', (WidgetTester tester) async {
+      await _pump(tester, const ProfileScreen(), locale: const Locale('en'));
+      await _save(tester, '25-your-stats-en');
+    });
+
+    testWidgets('log result, dark', (WidgetTester tester) async {
+      await _pump(
+        tester,
+        MealDetailScreen(meal: _savedMeal),
+        locale: const Locale('en'),
+        dark: true,
+      );
+      await _save(tester, '26-meal-detail-dark');
+    });
+
+    testWidgets('review day, dark', (WidgetTester tester) async {
+      await _pump(
+        tester,
+        const ReviewScreen(),
+        locale: const Locale('en'),
+        dark: true,
+      );
+      await _settleRepo(tester);
+      await _save(tester, '27-review-day-dark');
+    });
+  });
+
   group('swaps gate', () {
     testWidgets('pairs, english', (WidgetTester tester) async {
-      await _pump(tester, const SwapsScreen(), locale: const Locale('en'));
+      await _pump(
+        tester,
+        const SwapsScreen(seedAlternatives: _alternatives, mealKcal: 520),
+        locale: const Locale('en'),
+      );
       await _settleRepo(tester);
       await _save(tester, '20-swaps-en');
     });
 
     testWidgets('pairs, arabic', (WidgetTester tester) async {
-      await _pump(tester, const SwapsScreen(), locale: const Locale('ar'));
+      await _pump(
+        tester,
+        const SwapsScreen(seedAlternatives: _alternatives, mealKcal: 520),
+        locale: const Locale('ar'),
+      );
       await _settleRepo(tester);
       await _save(tester, '21-swaps-ar');
     });
@@ -275,11 +339,88 @@ Future<void> main() async {
   });
 }
 
+/// The injector wires Firebase, which does not exist off-device: swap every
+/// data source for an in-memory one so each screen still renders.
+Future<void> _useFakes() async {
+  await sl.unregister<AuthSession>();
+  await sl.unregister<AuthRepo>();
+  await sl.unregister<MealsRepo>();
+  await sl.unregister<GoalRepo>();
+  await sl.unregister<ProfileRepository>();
+  await sl.unregister<LogRepo>();
+  await sl.unregister<ReviewRepo>();
+  await sl.unregister<SwapRepo>();
+  await sl.unregister<ProfileCubit>();
+  sl
+    ..registerLazySingleton<AuthRepo>(FakeAuthRepo.new)
+    ..registerLazySingleton<MealsRepo>(FakeMealsRepo.new)
+    ..registerLazySingleton<GoalRepo>(FakeGoalRepo.new)
+    ..registerLazySingleton<ProfileRepository>(FakeProfileRepo.new)
+    ..registerLazySingleton<LogRepo>(MockLogRepo.new)
+    ..registerLazySingleton<ReviewRepo>(MockReviewRepo.new)
+    ..registerLazySingleton<SwapRepo>(() => MealsSwapRepo(sl<MealsRepo>()))
+    ..registerFactory<ProfileCubit>(
+      () => ProfileCubit(sl<ProfileRepository>(), _NoWriter(), _NoGoal()),
+    );
+}
+
+class _NoWriter implements ProfileWriter {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => Future<void>.value();
+}
+
+class _NoGoal implements GoalReader {
+  @override
+  Future<GoalValue> read() async => const GoalValue();
+}
+
+const List<RawAlternative> _alternatives = <RawAlternative>[
+  RawAlternative(
+    name: 'Veggie omelette with brown toast',
+    type: 'breakfast',
+    kcal: 320,
+    protein: 22,
+    contains: <RestrictionCategory>[],
+  ),
+  RawAlternative(
+    name: 'Greek yogurt with fruit and oats',
+    type: 'breakfast',
+    kcal: 280,
+    protein: 18,
+    contains: <RestrictionCategory>[],
+  ),
+];
+
+final Map<String, dynamic> _savedMeal = <String, dynamic>{
+  'id': 'm1',
+  'name': 'Grilled chicken and rice',
+  'type': 'dinner',
+  'kcal': 640,
+  'time': '20:15',
+  'protein': 42,
+  'carbs': 70,
+  'fat': 18,
+  'verdict': 'balanced',
+  'advice': 'Add a side of vegetables.',
+  'verdictWhy': 'Protein is well covered.',
+  'items': <Map<String, dynamic>>[
+    <String, dynamic>{
+      'name': 'Grilled chicken',
+      'quantityMultiplier': 1.0,
+      'grams': 150,
+      'unit': 'gram',
+      'kcal': 250,
+      'isLowConfidence': false,
+    },
+  ],
+};
+
 Future<void> _pump(
   WidgetTester tester,
   Widget screen, {
   required Locale locale,
   TextScaler textScaler = TextScaler.noScaling,
+  bool dark = false,
 }) async {
   await pumpNesbaWidget(
     tester,
@@ -288,6 +429,7 @@ Future<void> _pump(
       child: RepaintBoundary(key: _shotKey, child: screen),
     ),
     locale: locale,
+    dark: dark,
     textScaler: textScaler,
     // Entrance animations are the settled state's enemy here: animate_do
     // starts behind a 300ms delay timer, and `pumpAndSettle` returns as
@@ -348,7 +490,22 @@ Future<void> _settleRepo(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Marks the whole tree for repaint so a change of paint flags takes effect.
+Future<void> _repaint(WidgetTester tester) async {
+  void visit(RenderObject object) {
+    object.markNeedsPaint();
+    object.visitChildren(visit);
+  }
+
+  tester.binding.renderViews.forEach(visit);
+  await tester.pump();
+}
+
 Future<void> _save(WidgetTester tester, String name) async {
+  // Widget tests paint every shadow as a hard solid block; draw the real
+  // blur for the shot, then restore the flag the framework checks.
+  debugDisableShadows = false;
+  await _repaint(tester);
   final RenderRepaintBoundary boundary = tester.renderObject(
     find.byKey(_shotKey),
   );
@@ -364,6 +521,8 @@ Future<void> _save(WidgetTester tester, String name) async {
       '$_outputDir${Platform.pathSeparator}$name.png',
     ).writeAsBytesSync(png.buffer.asUint8List());
   });
+  debugDisableShadows = true;
+  await _repaint(tester);
 }
 
 /// Widget tests ship a placeholder font, so the real Plex faces and the

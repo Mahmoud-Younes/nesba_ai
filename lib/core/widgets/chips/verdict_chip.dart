@@ -4,6 +4,7 @@ import 'package:nesba_ai/core/common/widgets/text_app.dart';
 import 'package:nesba_ai/core/extensions/context_extension.dart';
 import 'package:nesba_ai/core/language/lang_keys.dart';
 import 'package:nesba_ai/core/style/fonts/font_weight_helper.dart';
+import 'package:nesba_ai/core/style/theme/app_elevation.dart';
 import 'package:nesba_ai/core/style/theme/app_radius.dart';
 
 /// Meal verdict levels mapped to copy-deck keys verdict_1..4.
@@ -55,7 +56,8 @@ class VerdictChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (background, onBackground) = _pair(Theme.of(context).colorScheme);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final (background, onBackground) = _pair(scheme);
     final borderRadius = BorderRadius.circular(AppRadius.small.r);
     final content = Padding(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
@@ -81,19 +83,26 @@ class VerdictChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: background,
           borderRadius: borderRadius,
+          boxShadow: AppElevation.label(scheme),
         ),
         child: content,
       );
     }
-    return Material(
-      color: background,
-      borderRadius: borderRadius,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: borderRadius,
-          child: content,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        boxShadow: AppElevation.label(scheme),
+      ),
+      child: Material(
+        color: background,
+        borderRadius: borderRadius,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: borderRadius,
+            child: content,
+          ),
         ),
       ),
     );

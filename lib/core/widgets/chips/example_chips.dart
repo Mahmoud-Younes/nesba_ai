@@ -5,6 +5,7 @@ import 'package:nesba_ai/core/extensions/context_extension.dart';
 import 'package:nesba_ai/core/helpers/spacing.dart';
 import 'package:nesba_ai/core/style/fonts/app_type_scale.dart';
 import 'package:nesba_ai/core/style/fonts/font_weight_helper.dart';
+import 'package:nesba_ai/core/style/theme/app_elevation.dart';
 import 'package:nesba_ai/core/style/theme/app_radius.dart';
 
 /// First-run example chips; texts come from [examples].
@@ -30,33 +31,39 @@ class ExampleChips extends StatelessWidget {
       runSpacing: AppSpacing.s8.h,
       children: <Widget>[
         for (final String example in examples)
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Material(
-              color: scheme.secondaryContainer,
+          DecoratedBox(
+            decoration: BoxDecoration(
               borderRadius: borderRadius,
-              child: InkWell(
-                onTap: onExampleTap == null
-                    ? null
-                    : () => onExampleTap!(example),
+              boxShadow: AppElevation.label(scheme),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Material(
+                color: scheme.secondaryContainer,
                 borderRadius: borderRadius,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: AppSpacing.s12.w,
-                    vertical: AppSpacing.s8.h,
-                  ),
-                  // widthFactor pins the chip to its text. Without it
-                  // Center expands to the Wrap's full line width and every
-                  // chip claims a row of its own.
-                  child: Center(
-                    widthFactor: 1,
-                    child: TextApp(
-                      text: example,
-                      textAlign: TextAlign.start,
-                      theme: context.textStyle.copyWith(
-                        fontSize: AppTypeScale.labelMedium.sp,
-                        fontWeight: FontWeightHelper.semiBold,
-                        color: scheme.onSecondaryContainer,
+                child: InkWell(
+                  onTap: onExampleTap == null
+                      ? null
+                      : () => onExampleTap!(example),
+                  borderRadius: borderRadius,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s12.w,
+                      vertical: AppSpacing.s8.h,
+                    ),
+                    // widthFactor pins the chip to its text. Without it
+                    // Center expands to the Wrap's full line width and every
+                    // chip claims a row of its own.
+                    child: Center(
+                      widthFactor: 1,
+                      child: TextApp(
+                        text: example,
+                        textAlign: TextAlign.start,
+                        theme: context.textStyle.copyWith(
+                          fontSize: AppTypeScale.labelMedium.sp,
+                          fontWeight: FontWeightHelper.semiBold,
+                          color: scheme.onSecondaryContainer,
+                        ),
                       ),
                     ),
                   ),
