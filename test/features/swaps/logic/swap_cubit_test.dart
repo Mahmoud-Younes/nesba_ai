@@ -199,7 +199,7 @@ void main() {
     );
   });
 
-  group('SwapCubit meals-interface apply, bookmark & retry', () {
+  group('SwapCubit meals-interface apply & retry', () {
     test(
       'applySwap saves via MealsRepo and retryLastAction recovers failure',
       () async {
@@ -244,14 +244,5 @@ void main() {
         await cubit.close();
       },
     );
-
-    test('toggleBookmark toggles pair ids in and out of set', () async {
-      final SwapCubit cubit = SwapCubit(_InMemorySwapRepo());
-      cubit.toggleBookmark('p1');
-      expect(cubit.state.bookmarked, <String>{'p1'});
-      cubit.toggleBookmark('p1');
-      expect(cubit.state.bookmarked, isEmpty);
-      await cubit.close();
-    });
   });
 }

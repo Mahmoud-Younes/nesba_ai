@@ -20,7 +20,7 @@ import 'package:nesba_ai/features/log/logic/log_cubit.dart';
 import 'package:nesba_ai/features/review/logic/review_cubit.dart';
 import 'package:nesba_ai/features/settings/ui/widgets/goal_card.dart';
 
-/// «الإعدادات» — theme + language + daily goal + about (ticket 27);
+/// «الإعدادات» — stats + daily goal + theme/language + sign out + about;
 /// opened from the app bar settings icon (shell wiring, ticket 21).
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -39,15 +39,15 @@ class SettingsScreen extends StatelessWidget {
             children: <Widget>[
               NesPageHeader(title: context.translate(LangKeys.settings)),
               verticalSpace(AppSpacing.s16),
-              NesSectionCard(child: _appearanceSection(context)),
+              NesSectionCard(child: _editProfileRow(context)),
               verticalSpace(AppSpacing.s16),
               const NesSectionCard(child: GoalCard()),
               verticalSpace(AppSpacing.s16),
-              NesSectionCard(child: _aboutSection(context)),
-              verticalSpace(AppSpacing.s16),
-              NesSectionCard(child: _editProfileRow(context)),
+              NesSectionCard(child: _appearanceSection(context)),
               verticalSpace(AppSpacing.s16),
               NesSectionCard(child: _signOutRow(context)),
+              verticalSpace(AppSpacing.s16),
+              NesSectionCard(child: _aboutSection(context)),
             ],
           ),
         ),
@@ -92,7 +92,7 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  /// Sign out. Its own card at the foot of the screen: it ends the
+  /// Sign out. Its own card near the foot of the screen: it ends the
   /// session, so it should not sit a thumb's width from the theme switch.
   ///
   /// The repository clears the account's cached goal; theme and language

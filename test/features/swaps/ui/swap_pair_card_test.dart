@@ -20,9 +20,7 @@ void main() {
           'savings': 190,
           'hasFit': true,
         },
-        isBookmarked: false,
         onSwap: () {},
-        onBookmark: () {},
       ),
       locale: const Locale('en'),
     );

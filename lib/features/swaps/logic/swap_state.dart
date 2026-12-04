@@ -10,7 +10,6 @@ abstract class SwapState with _$SwapState {
     @Default(false) bool isLoading,
     @Default(<RawAlternative>[]) List<RawAlternative> rawAlternatives,
     @Default(<SwapPair>[]) List<SwapPair> swaps,
-    @Default(<String>{}) Set<String> bookmarked,
     @Default(false) bool allFilteredOut,
     SwapErrorKind? errorKind,
     String? errorMsg,

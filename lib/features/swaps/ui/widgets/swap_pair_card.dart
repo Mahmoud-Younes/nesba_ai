@@ -17,19 +17,13 @@ import 'package:nesba_ai/core/widgets/chips/fit_chip.dart';
 class SwapPairCard extends StatelessWidget {
   const SwapPairCard({
     required this.pair,
-    required this.isBookmarked,
     required this.onSwap,
-    required this.onBookmark,
     super.key,
   });
 
   final Map<String, dynamic> pair;
 
-  /// Drives Icons.bookmark ↔ Icons.bookmark_border.
-  final bool isBookmarked;
-
   final VoidCallback onSwap;
-  final VoidCallback onBookmark;
 
   @override
   Widget build(BuildContext context) {
@@ -160,7 +154,7 @@ class SwapPairCard extends StatelessWidget {
     );
   }
 
-  // «تبديل» + 48dp bookmark icon toggle.
+  // «تبديل».
   //
   // The CTA is the theme's filled button, like every other primary action
   // in the app. It used to paint itself solid tertiary: the food accent
@@ -182,22 +176,6 @@ class SwapPairCard extends StatelessWidget {
               fontSize: AppTypeScale.labelLarge.sp,
               fontWeight: FontWeightHelper.semiBold,
               color: scheme.onPrimary,
-            ),
-          ),
-        ),
-        const Spacer(),
-        Semantics(
-          label: context.translate(LangKeys.bookmarkCta),
-          button: true,
-          toggled: isBookmarked,
-          child: IconButton(
-            onPressed: onBookmark,
-            padding: EdgeInsets.zero,
-            constraints: BoxConstraints(minWidth: 48.w, minHeight: 48.h),
-            icon: Icon(
-              isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-              size: 24.r,
-              color: scheme.onSurfaceVariant,
             ),
           ),
         ),
