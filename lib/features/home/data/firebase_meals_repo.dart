@@ -94,9 +94,9 @@ class FirebaseMealsRepo implements MealsRepo {
 
   @override
   Future<void> saveAlternatives(
-      String mealId,
-      List<RawAlternative> alternatives,
-      ) async {
+    String mealId,
+    List<RawAlternative> alternatives,
+  ) async {
     try {
       await _meals.doc(mealId).update(<String, dynamic>{
         FirestoreSchema.alternativesField: alternatives
@@ -113,9 +113,9 @@ class FirebaseMealsRepo implements MealsRepo {
       .doc(mealId)
       .snapshots()
       .map((DocumentSnapshot<Map<String, dynamic>> snap) {
-    if (!snap.exists) return const <RawAlternative>[];
-    return MealRow.fromDoc(snap).alternatives;
-  });
+        if (!snap.exists) return const <RawAlternative>[];
+        return MealRow.fromDoc(snap).alternatives;
+      });
 
   // ---- Save and undo (task 5, log feature owns the id) ----
 
@@ -163,8 +163,8 @@ class FirebaseMealsRepo implements MealsRepo {
     } on FirebaseException catch (e) {
       await ref
           .update(<String, dynamic>{
-        FirestoreSchema.syncField: FirestoreSchema.syncFailed,
-      })
+            FirestoreSchema.syncField: FirestoreSchema.syncFailed,
+          })
           .catchError((_) {});
       throw MealWriteException(appErrorFromFirestoreCode(e.code));
     }

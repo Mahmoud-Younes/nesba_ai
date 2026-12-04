@@ -22,6 +22,82 @@
           }
         },
         {
+          "client_id": "127040816700-m01mf64suom8hce5oh0isar10jjjhc21.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.nesba_ai",
+            "certificate_hash": "9003664c183867de9b029102ea53bf158097d40e"
+          }
+        },
+        {
+          "client_id": "127040816700-ukl86teega1p0vev3mpp2tl9t35hucqn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.nesba_ai",
+            "certificate_hash": "b8e214edc7511d36832c7c79b7708266fb8fadd8"
+          }
+        },
+        {
+          "client_id": "127040816700-aj7e6av8kibcsvn8qk65t3414cj8alv4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBMDae6_fp8T4cZjD7AKN8vinfLmblHzdo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "127040816700-aj7e6av8kibcsvn8qk65t3414cj8alv4.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "127040816700-h84l1r1tdmj4s1g925pcr4qql919ugv2.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.nesba"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:127040816700:android:eaaed8e8990b16dc482539",
+        "android_client_info": {
+          "package_name": "com.example.nesba_ai.outside"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "127040816700-1agfp1050eo2qpp10dnoi1t229nsqg35.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.nesba_ai.outside",
+            "certificate_hash": "9f9b4f80232271c39467561f047fffb32021fbaf"
+          }
+        },
+        {
+          "client_id": "127040816700-1jcpiet0v0fj387glejs8445a9431s2f.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.nesba_ai.outside",
+            "certificate_hash": "b8e214edc7511d36832c7c79b7708266fb8fadd8"
+          }
+        },
+        {
+          "client_id": "127040816700-btd59vfjpu1i9u14842vl925shhkfl5s.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.nesba_ai.outside",
+            "certificate_hash": "9003664c183867de9b029102ea53bf158097d40e"
+          }
+        },
+        {
           "client_id": "127040816700-aj7e6av8kibcsvn8qk65t3414cj8alv4.apps.googleusercontent.com",
           "client_type": 3
         }

@@ -17,11 +17,13 @@ void main() {
     return containers.skip(1).toList();
   }
 
-  bool hasGradient(WidgetTester tester) => lineBoxes(tester)
-      .any((Container c) => (c.decoration! as BoxDecoration).gradient != null);
+  bool hasGradient(WidgetTester tester) => lineBoxes(
+    tester,
+  ).any((Container c) => (c.decoration! as BoxDecoration).gradient != null);
 
-  testWidgets('reduced motion renders static colors with no active shimmer',
-      (WidgetTester tester) async {
+  testWidgets('reduced motion renders static colors with no active shimmer', (
+    WidgetTester tester,
+  ) async {
     await pumpNesbaWidget(
       tester,
       const SkeletonCard(),
@@ -42,8 +44,9 @@ void main() {
     expect(hasGradient(tester), isFalse);
   });
 
-  testWidgets('default mode runs the manual shimmer gradient',
-      (WidgetTester tester) async {
+  testWidgets('default mode runs the manual shimmer gradient', (
+    WidgetTester tester,
+  ) async {
     await pumpNesbaWidget(tester, const SkeletonCard(), settle: false);
 
     expect(lineBoxes(tester).length, 3);

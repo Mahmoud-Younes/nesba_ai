@@ -473,17 +473,21 @@ class ReviewScreen extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                isOver ? Icons.trending_up : Icons.trending_down,
-                size: 20.r,
-                color: isOver
-                    ? context.color.chartOverTarget!
-                    : context.color.chartUnderTarget!,
-              ),
-              SizedBox(width: 6.w),
+              // No goal means no direction. Showing a trend icon there
+              // claims a comparison that the screen cannot make.
+              if (hasGoal) ...<Widget>[
+                Icon(
+                  isOver ? Icons.trending_up : Icons.trending_down,
+                  size: 20.r,
+                  color: isOver
+                      ? context.color.chartOverTarget!
+                      : context.color.chartUnderTarget!,
+                ),
+                SizedBox(width: 6.w),
+              ],
               Flexible(
                 child: TextApp(
-                  text: _statusLine(context, consumed, goal, isOver),
+                  text: _statusLine(context, consumed, goal, hasGoal, isOver),
                   theme: context.textStyle.copyWith(
                     fontSize: AppTypeScale.bodyMedium.sp,
                     fontWeight: FontWeightHelper.medium,
@@ -505,8 +509,11 @@ class ReviewScreen extends StatelessWidget {
     BuildContext context,
     int consumed,
     int goal,
+    bool hasGoal,
     bool isOver,
   ) {
+    // A missing goal is a state, not the number zero. Never subtract from it.
+    if (!hasGoal) return context.translate(LangKeys.noGoal);
     final String template = context.translate(
       isOver ? LangKeys.overGoalLabel : LangKeys.underGoalLabel,
     );
@@ -525,7 +532,7 @@ class ReviewScreen extends StatelessWidget {
     final String numbers = hasGoal
         ? '\u2066${formatCalories(consumed)} / ${formatCalories(goal)}\u2069'
         : formatCalories(consumed);
-    final String status = _statusLine(context, consumed, goal, isOver);
+    final String status = _statusLine(context, consumed, goal, hasGoal, isOver);
     return '${context.translate(LangKeys.ringLabel)}: $numbers $status';
   }
 
@@ -571,9 +578,7 @@ class ReviewScreen extends StatelessWidget {
         meals: state.meals,
         // History view: the saved analysis, nothing editable.
         onMealTap: (Map<String, dynamic> row) => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => MealDetailScreen(meal: row),
-          ),
+          MaterialPageRoute<void>(builder: (_) => MealDetailScreen(meal: row)),
         ),
         onRelogMeal: onRelogMeal,
         onRetrySync: (Map<String, dynamic> row) =>

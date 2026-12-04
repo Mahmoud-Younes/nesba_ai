@@ -790,14 +790,17 @@ void main() {
     expect(cubit.state.isDetailsExpanded, false);
     unawaited(cubit.close());
   });
-  test('loadTodayMeals on a closed cubit does nothing instead of throwing', () async {
-    final LogCubit cubit = LogCubit(MockLogRepo());
-    await cubit.close();
+  test(
+    'loadTodayMeals on a closed cubit does nothing instead of throwing',
+    () async {
+      final LogCubit cubit = LogCubit(MockLogRepo());
+      await cubit.close();
 
-    await cubit.loadTodayMeals();
+      await cubit.loadTodayMeals();
 
-    expect(cubit.isClosed, isTrue);
-  });
+      expect(cubit.isClosed, isTrue);
+    },
+  );
 
   test('closing while a load is in flight does not emit afterwards', () async {
     final _SlowLogRepo repo = _SlowLogRepo();

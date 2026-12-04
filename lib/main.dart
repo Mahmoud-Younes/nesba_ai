@@ -15,11 +15,19 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   appLog('app start');
 
-  // Initialize Firebase (Android: com.example.nesba_ai, project: nesba-5a3fb).
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // Android reads its Firebase app ID from google-services.json. This lets
+  // the outside-Play package select its own Firebase app without a hardcoded
+  // options object. Other platforms keep the generated options.
+  if (kIsWeb) {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } else {
+    await Firebase.initializeApp();
+  }
   // App Check must be active before Firestore or Firebase AI Logic is used.
   // Debug builds use the debug provider; its token is registered in the
-  // console and is never committed.
+  // console and is never committed. Release builds use Play Integrity.
   await FirebaseAppCheck.instance.activate(
     providerAndroid: kDebugMode
         ? const AndroidDebugProvider()

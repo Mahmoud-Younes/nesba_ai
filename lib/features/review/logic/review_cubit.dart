@@ -107,9 +107,9 @@ class ReviewCubit extends Cubit<ReviewState> {
           summary: summary,
           week: week,
           macros: (
-          protein: (summary['protein'] as num? ?? 0).toInt(),
-          carbs: (summary['carbs'] as num? ?? 0).toInt(),
-          fat: (summary['fat'] as num? ?? 0).toInt(),
+            protein: (summary['protein'] as num? ?? 0).toInt(),
+            carbs: (summary['carbs'] as num? ?? 0).toInt(),
+            fat: (summary['fat'] as num? ?? 0).toInt(),
           ),
           meals: meals,
         ),
@@ -131,7 +131,7 @@ class ReviewCubit extends Cubit<ReviewState> {
 
   Future<void> removeMeal(String mealId) async {
     final int index = state.meals.indexWhere(
-          (Map<String, dynamic> m) => m['id'] == mealId,
+      (Map<String, dynamic> m) => m['id'] == mealId,
     );
     if (index < 0) return;
     final Map<String, dynamic> row = state.meals[index];
@@ -184,8 +184,8 @@ class ReviewCubit extends Cubit<ReviewState> {
   ReviewState _withMeals(ReviewState base, List<Map<String, dynamic>> meals) {
     final int consumed = meals.fold<int>(
       0,
-          (int sum, Map<String, dynamic> row) =>
-      sum + ((row['kcal'] as num? ?? 0).toInt()),
+      (int sum, Map<String, dynamic> row) =>
+          sum + ((row['kcal'] as num? ?? 0).toInt()),
     );
     final Map<String, dynamic>? summary = base.summary == null
         ? null
@@ -208,7 +208,7 @@ class ReviewCubit extends Cubit<ReviewState> {
   Future<void> retrySync(Map<String, dynamic> meal) async {
     final String id = meal['id'] as String? ?? '';
     final int index = state.meals.indexWhere(
-          (Map<String, dynamic> m) => m['id'] == id,
+      (Map<String, dynamic> m) => m['id'] == id,
     );
     if (index < 0 || state.meals[index]['sync'] != 'failed') return;
     _patchRow(id, sync: 'pending');
@@ -219,7 +219,7 @@ class ReviewCubit extends Cubit<ReviewState> {
   void _patchRow(String id, {required String sync}) {
     final List<Map<String, dynamic>> meals = List.of(state.meals);
     final int index = meals.indexWhere(
-          (Map<String, dynamic> m) => m['id'] == id,
+      (Map<String, dynamic> m) => m['id'] == id,
     );
     if (index < 0) return;
     meals[index] = Map<String, dynamic>.of(meals[index])..['sync'] = sync;

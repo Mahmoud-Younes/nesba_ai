@@ -26,14 +26,13 @@ class AnalysisProgressLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     return AnimatedSwitcher(
-      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 300),
+      duration: reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 300),
       layoutBuilder: (Widget? currentChild, List<Widget> previousChildren) {
         return Stack(
           alignment: AlignmentDirectional.centerStart,
-          children: <Widget>[
-            ...previousChildren,
-            ?currentChild,
-          ],
+          children: <Widget>[...previousChildren, ?currentChild],
         );
       },
       child: KeyedSubtree(

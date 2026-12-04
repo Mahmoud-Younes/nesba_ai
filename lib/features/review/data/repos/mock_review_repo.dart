@@ -13,6 +13,7 @@ class MockReviewRepo implements ReviewRepo {
   Stream<List<MealRow>> watchTodayMeals() async* {
     yield const <MealRow>[];
   }
+
   // Six closed days, oldest first; null keeps one day honestly blank.
   static const List<int?> _history = <int?>[null, 1320, 1100, 2140, 1650, 1510];
 

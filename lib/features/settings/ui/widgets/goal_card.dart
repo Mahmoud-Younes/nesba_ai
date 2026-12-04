@@ -70,26 +70,29 @@ class GoalCardState extends State<GoalCard> {
   }
 
   void _bindGoal() {
-    _goalSub = _repo.watchGoal().listen((GoalValue value) {
-      if (!mounted) return;
-      final GoalState state = goalStateOf(value);
-      setState(() {
-        if (state == GoalState.unset) {
-          _goal = null;
-          _source = null;
-          _controller.text = '';
-        } else {
-          _goal = value.kcal;
-          _source = value.source;
-          _controller.text = '${value.kcal}';
-        }
-      });
-    }, onError: (Object error) {
-      // Signing out from this screen revokes read access while the listener
-      // is still open (permission-denied). Keep the last shown goal instead
-      // of letting the error go unhandled.
-      appLog('goal stream ended: $error', level: AppLogLevel.warning);
-    });
+    _goalSub = _repo.watchGoal().listen(
+      (GoalValue value) {
+        if (!mounted) return;
+        final GoalState state = goalStateOf(value);
+        setState(() {
+          if (state == GoalState.unset) {
+            _goal = null;
+            _source = null;
+            _controller.text = '';
+          } else {
+            _goal = value.kcal;
+            _source = value.source;
+            _controller.text = '${value.kcal}';
+          }
+        });
+      },
+      onError: (Object error) {
+        // Signing out from this screen revokes read access while the listener
+        // is still open (permission-denied). Keep the last shown goal instead
+        // of letting the error go unhandled.
+        appLog('goal stream ended: $error', level: AppLogLevel.warning);
+      },
+    );
   }
 
   @override

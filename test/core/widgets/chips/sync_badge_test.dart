@@ -9,16 +9,18 @@ void main() {
   const String pendingLabel = 'بانتظار المزامنة';
   const String failedLabel = 'تعذّرت المزامنة — المس لإعادة المحاولة';
 
-  testWidgets('ok and pending paint secondaryContainer with their labels',
-      (WidgetTester tester) async {
+  testWidgets('ok and pending paint secondaryContainer with their labels', (
+    WidgetTester tester,
+  ) async {
     for (final (SyncStatus status, String label) in <(SyncStatus, String)>[
       (SyncStatus.ok, okLabel),
       (SyncStatus.pending, pendingLabel),
     ]) {
       await pumpNesbaWidget(tester, SyncBadge(status: status));
 
-      final ColorScheme scheme =
-          Theme.of(tester.element(find.byType(SyncBadge))).colorScheme;
+      final ColorScheme scheme = Theme.of(
+        tester.element(find.byType(SyncBadge)),
+      ).colorScheme;
       final Container container = tester.widget<Container>(
         find.descendant(
           of: find.byType(SyncBadge),
@@ -30,13 +32,17 @@ void main() {
         scheme.secondaryContainer,
         reason: 'SyncStatus.$status must use secondaryContainer',
       );
-      expect(find.text(label), findsOneWidget,
-          reason: 'SyncStatus.$status localized label');
+      expect(
+        find.text(label),
+        findsOneWidget,
+        reason: 'SyncStatus.$status localized label',
+      );
     }
   });
 
-  testWidgets('failed paints errorContainer and retries on tap',
-      (WidgetTester tester) async {
+  testWidgets('failed paints errorContainer and retries on tap', (
+    WidgetTester tester,
+  ) async {
     int retries = 0;
     // The FlutterTest font advances a full square per glyph (~2x the real
     // IBM Plex metrics), so the long failed copy cannot fit 390dp unwrapped;
@@ -49,8 +55,9 @@ void main() {
       ),
     );
 
-    final ColorScheme scheme =
-        Theme.of(tester.element(find.byType(SyncBadge))).colorScheme;
+    final ColorScheme scheme = Theme.of(
+      tester.element(find.byType(SyncBadge)),
+    ).colorScheme;
     // failed + onRetry renders the tappable Material surface.
     final Material material = tester.widget<Material>(
       find.descendant(
@@ -65,8 +72,9 @@ void main() {
     expect(retries, 1);
   });
 
-  testWidgets('failed without onRetry stays a static badge',
-      (WidgetTester tester) async {
+  testWidgets('failed without onRetry stays a static badge', (
+    WidgetTester tester,
+  ) async {
     // Same test-font room as above for the long failed copy.
     await pumpNesbaWidget(
       tester,
@@ -76,8 +84,9 @@ void main() {
       ),
     );
 
-    final ColorScheme scheme =
-        Theme.of(tester.element(find.byType(SyncBadge))).colorScheme;
+    final ColorScheme scheme = Theme.of(
+      tester.element(find.byType(SyncBadge)),
+    ).colorScheme;
     // No InkWell surface — falls back to the plain container.
     final Container container = tester.widget<Container>(
       find.descendant(

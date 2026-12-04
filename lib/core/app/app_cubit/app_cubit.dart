@@ -9,7 +9,6 @@ import 'package:nesba_ai/core/service/shared_pref/shared_pref.dart';
 part 'app_state.dart';
 part 'app_cubit.freezed.dart';
 
-
 class AppCubit extends Cubit<AppState> {
   AppCubit() : super(const AppState.initial());
 
@@ -17,7 +16,7 @@ class AppCubit extends Cubit<AppState> {
 
   String currentLangCode = 'en';
 
-//Theme Mode
+  //Theme Mode
   Future<void> changeAppThemeMode({bool? sharedMode}) async {
     if (sharedMode != null) {
       // Restore the saved mode on app start.
@@ -34,7 +33,7 @@ class AppCubit extends Cubit<AppState> {
     }
   }
 
-//Language Change
+  //Language Change
   void getSavedLanguage() {
     final result = SharedPref().containPreference(PrefKeys.language)
         ? SharedPref().getString(PrefKeys.language)

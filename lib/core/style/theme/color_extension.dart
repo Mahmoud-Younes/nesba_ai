@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:nesba_ai/core/style/colors/colors_dark.dart';
 import 'package:nesba_ai/core/style/colors/colors_light.dart';
 
-
 class MyColors extends ThemeExtension<MyColors> {
   const MyColors({
     required this.mainColor,
