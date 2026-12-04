@@ -5,11 +5,12 @@ import 'package:nesba_ai/core/extensions/context_extension.dart';
 import 'package:nesba_ai/core/helpers/spacing.dart';
 import 'package:nesba_ai/core/style/fonts/app_type_scale.dart';
 import 'package:nesba_ai/core/style/fonts/font_weight_helper.dart';
+import 'package:nesba_ai/core/style/theme/app_elevation.dart';
 import 'package:nesba_ai/core/style/theme/app_radius.dart';
 
 /// The card every block of content sits in: `surfaceContainer` tint,
-/// corner 12, 16dp inner padding (Bustan §1.4, tint-first — elevation 0,
-/// depth comes from the surface ladder, never a shadow).
+/// corner 12, 16dp inner padding, lifted off the page by
+/// [AppElevation.card].
 ///
 /// [title] renders a section heading *above* the card, matching the
 /// "Nutrition snapshot" pattern; leave it off for a bare card.
@@ -41,13 +42,21 @@ class NesSectionCard extends StatelessWidget {
     // paint their ink on the nearest Material ancestor, so a coloured box
     // between them and it hides every ripple inside the card — Flutter
     // asserts on exactly that. It is also how the reference builds cards.
-    final Widget card = Material(
-      color: color ?? scheme.surfaceContainer,
-      borderRadius: BorderRadius.circular(AppRadius.medium.r),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: padding ?? EdgeInsets.all(AppSpacing.cardInner.w),
-        child: SizedBox(width: double.infinity, child: child),
+    final BorderRadius radius = BorderRadius.circular(AppRadius.medium.r);
+    // The shadow sits outside the Material, whose clip would cut it off.
+    final Widget card = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: AppElevation.card(scheme),
+      ),
+      child: Material(
+        color: color ?? scheme.surfaceContainer,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: padding ?? EdgeInsets.all(AppSpacing.cardInner.w),
+          child: SizedBox(width: double.infinity, child: child),
+        ),
       ),
     );
 

@@ -6,6 +6,7 @@ import 'package:nesba_ai/core/helpers/spacing.dart';
 import 'package:nesba_ai/core/language/lang_keys.dart';
 import 'package:nesba_ai/core/style/fonts/app_type_scale.dart';
 import 'package:nesba_ai/core/style/fonts/font_weight_helper.dart';
+import 'package:nesba_ai/core/style/theme/app_elevation.dart';
 import 'package:nesba_ai/core/style/theme/app_radius.dart';
 import 'package:nesba_ai/core/widgets/nes_page_header.dart';
 import 'package:nesba_ai/core/widgets/nes_screen_body.dart';
@@ -108,6 +109,7 @@ class NesAuthPanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surfaceContainer,
         borderRadius: BorderRadius.circular(AppRadius.medium.r),
+        boxShadow: AppElevation.card(scheme),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

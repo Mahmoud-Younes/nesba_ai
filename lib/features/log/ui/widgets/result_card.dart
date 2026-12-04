@@ -5,6 +5,7 @@ import 'package:nesba_ai/core/extensions/context_extension.dart';
 import 'package:nesba_ai/core/helpers/spacing.dart';
 import 'package:nesba_ai/core/language/lang_keys.dart';
 import 'package:nesba_ai/core/style/fonts/font_weight_helper.dart';
+import 'package:nesba_ai/core/style/theme/app_elevation.dart';
 import 'package:nesba_ai/core/style/theme/app_radius.dart';
 import 'package:nesba_ai/core/widgets/calorie_ring.dart';
 import 'package:nesba_ai/core/widgets/chips/estimate_chip.dart';
@@ -447,6 +448,7 @@ class ResultCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: scheme.surfaceContainer,
             borderRadius: BorderRadius.circular(AppRadius.medium.r),
+            boxShadow: AppElevation.card(scheme),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
