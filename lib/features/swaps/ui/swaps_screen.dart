@@ -178,13 +178,7 @@ class SwapsScreen extends StatelessWidget {
           400 + 100 * i,
           SwapPairCard(
             pair: state.swaps[i],
-            isBookmarked: state.bookmarked.contains(
-              state.swaps[i]['id'] as String? ?? 'pair-$i',
-            ),
             onSwap: () => _applySwap(context, i),
-            onBookmark: () => context.read<SwapCubit>().toggleBookmark(
-              state.swaps[i]['id'] as String? ?? 'pair-$i',
-            ),
           ),
         ),
       ],

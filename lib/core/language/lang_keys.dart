@@ -121,7 +121,6 @@ class LangKeys {
   static const String tryLine = 'try_line';
   static const String swapCta = 'swap_cta';
   static const String swapApplied = 'swap_applied';
-  static const String bookmarkCta = 'bookmark_cta';
 
   // --- Empty states (copy-deck §2.6) ---
   static const String emptyFirstRunTitle = 'empty_first_run_title';
