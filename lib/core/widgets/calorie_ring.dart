@@ -59,16 +59,16 @@ class CalorieRing extends StatelessWidget {
   }
 
   double get _dimension => switch (variant) {
-        CalorieRingVariant.hero => 140.r,
-        CalorieRingVariant.average => 96.r,
-        CalorieRingVariant.mini => 40.r,
-      };
+    CalorieRingVariant.hero => 140.r,
+    CalorieRingVariant.average => 96.r,
+    CalorieRingVariant.mini => 40.r,
+  };
 
   double get _strokeWidth => switch (variant) {
-        CalorieRingVariant.hero => 12.r,
-        CalorieRingVariant.average => 9.r,
-        CalorieRingVariant.mini => 5.r,
-      };
+    CalorieRingVariant.hero => 12.r,
+    CalorieRingVariant.average => 9.r,
+    CalorieRingVariant.mini => 5.r,
+  };
 
   // Hero center: 36sp semiBold tabular number + optional caption (spec §2.6).
   Widget _heroCenter(BuildContext context) {

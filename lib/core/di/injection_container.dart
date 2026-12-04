@@ -45,29 +45,29 @@ Future<void> _initCore() async {
     ..registerFactory(AppCubit.new)
     ..registerSingleton<GlobalKey<NavigatorState>>(navigatorKey)
     ..registerLazySingleton<AuthSession>(
-          () => AuthSession(FirebaseAuth.instance),
+      () => AuthSession(FirebaseAuth.instance),
     )
     ..registerLazySingleton<GoogleAuthStrategy>(GoogleAuthStrategy.new)
     ..registerLazySingleton<AuthRepo>(
-          () => FirebaseAuthRepo(sl<AuthSession>(), sl<GoogleAuthStrategy>()),
+      () => FirebaseAuthRepo(sl<AuthSession>(), sl<GoogleAuthStrategy>()),
     )
     ..registerLazySingleton<MealsRepo>(
-          () => FirebaseMealsRepo(FirebaseFirestore.instance, sl<AuthSession>()),
+      () => FirebaseMealsRepo(FirebaseFirestore.instance, sl<AuthSession>()),
     )
     ..registerLazySingleton<GoalRepo>(
-          () => FirebaseGoalRepo(authSession: sl<AuthSession>()),
+      () => FirebaseGoalRepo(authSession: sl<AuthSession>()),
     )
     ..registerLazySingleton<ProfileRepository>(
-          () => FirebaseProfileRepo(sl<AuthSession>()),
+      () => FirebaseProfileRepo(sl<AuthSession>()),
     )
     ..registerLazySingleton<FirebaseProfileWriter>(
-          () => FirebaseProfileWriter(sl<AuthSession>()),
+      () => FirebaseProfileWriter(sl<AuthSession>()),
     )
     ..registerLazySingleton<FirebaseGoalReader>(
-          () => FirebaseGoalReader(sl<AuthSession>()),
+      () => FirebaseGoalReader(sl<AuthSession>()),
     )
     ..registerFactory<ProfileCubit>(
-          () => ProfileCubit(
+      () => ProfileCubit(
         sl<ProfileRepository>(),
         sl<FirebaseProfileWriter>(),
         sl<FirebaseGoalReader>(),
@@ -78,22 +78,22 @@ Future<void> _initCore() async {
 Future<void> _initLog() async {
   sl
     ..registerLazySingleton<LogRepo>(
-          () => FirebaseLogRepo(
+      () => FirebaseLogRepo(
         authSession: sl<AuthSession>(),
         mealsRepo: sl<MealsRepo>(),
         goalRepo: sl<GoalRepo>(),
         profileRepository: sl<ProfileRepository>(),
       ),
     )
-  // Singletons so the shell can refresh today's data on every gate
-  // arrival while the IndexedStack keeps one instance alive.
+    // Singletons so the shell can refresh today's data on every gate
+    // arrival while the IndexedStack keeps one instance alive.
     ..registerLazySingleton<LogCubit>(() => LogCubit(sl<LogRepo>()));
 }
 
 Future<void> _initReview() async {
   sl
     ..registerLazySingleton<ReviewRepo>(
-          () => FirebaseReviewRepo(sl<MealsRepo>(), sl<GoalRepo>()),
+      () => FirebaseReviewRepo(sl<MealsRepo>(), sl<GoalRepo>()),
     )
     ..registerLazySingleton<ReviewCubit>(() {
       final ReviewCubit cubit = ReviewCubit(sl<ReviewRepo>());

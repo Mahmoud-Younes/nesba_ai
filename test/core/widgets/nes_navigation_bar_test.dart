@@ -15,14 +15,12 @@ void main() {
     'اقتراحات، التبويب 3 من 3',
   ];
 
-  testWidgets('renders the three gates with their localized labels',
-      (WidgetTester tester) async {
+  testWidgets('renders the three gates with their localized labels', (
+    WidgetTester tester,
+  ) async {
     await pumpNesbaWidget(
       tester,
-      NesNavigationBar(
-        selectedIndex: 0,
-        onDestinationSelected: (_) {},
-      ),
+      NesNavigationBar(selectedIndex: 0, onDestinationSelected: (_) {}),
     );
 
     expect(find.byType(NavigationBar), findsOneWidget);
@@ -32,15 +30,13 @@ void main() {
     }
   });
 
-  testWidgets('onDestinationSelected receives the tapped gate index',
-      (WidgetTester tester) async {
+  testWidgets('onDestinationSelected receives the tapped gate index', (
+    WidgetTester tester,
+  ) async {
     final List<int> selected = <int>[];
     await pumpNesbaWidget(
       tester,
-      NesNavigationBar(
-        selectedIndex: 0,
-        onDestinationSelected: selected.add,
-      ),
+      NesNavigationBar(selectedIndex: 0, onDestinationSelected: selected.add),
     );
 
     for (final String label in arLabels) {
@@ -50,19 +46,20 @@ void main() {
     expect(selected, <int>[0, 1, 2]);
   });
 
-  testWidgets('tooltips carry the tab_semantics copy per gate',
-      (WidgetTester tester) async {
+  testWidgets('tooltips carry the tab_semantics copy per gate', (
+    WidgetTester tester,
+  ) async {
     await pumpNesbaWidget(
       tester,
-      NesNavigationBar(
-        selectedIndex: 1,
-        onDestinationSelected: (_) {},
-      ),
+      NesNavigationBar(selectedIndex: 1, onDestinationSelected: (_) {}),
     );
 
     for (final String tooltip in arTooltips) {
-      expect(find.byTooltip(tooltip), findsOneWidget,
-          reason: 'tooltip $tooltip');
+      expect(
+        find.byTooltip(tooltip),
+        findsOneWidget,
+        reason: 'tooltip $tooltip',
+      );
     }
   });
 }

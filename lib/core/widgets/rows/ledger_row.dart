@@ -131,21 +131,14 @@ class LedgerRow extends StatelessWidget {
               color: scheme.onSurface,
             ),
           ),
-          if (badge != null) ...<Widget>[
-            SizedBox(width: 8.w),
-            badge!,
-          ],
+          if (badge != null) ...<Widget>[SizedBox(width: 8.w), badge!],
         ],
       ),
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Semantics(
-          label: semanticsLabel,
-          excludeSemantics: true,
-          child: row,
-        ),
+        Semantics(label: semanticsLabel, excludeSemantics: true, child: row),
         SizedBox(height: 12.h),
         Divider(height: 1, thickness: 1, color: scheme.outlineVariant),
       ],

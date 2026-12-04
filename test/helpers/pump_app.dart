@@ -21,19 +21,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 void _mockAssetChannel() {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMessageHandler('flutter/assets', (ByteData? message) {
-    if (message == null) {
-      return SynchronousFuture<ByteData?>(null);
-    }
-    final String key = utf8.decode(message.buffer.asUint8List());
-    final File asset = File('${Directory.current.path}/$key');
-    if (!asset.existsSync()) {
-      return SynchronousFuture<ByteData?>(null);
-    }
-    final Uint8List bytes = Uint8List.fromList(asset.readAsBytesSync());
-    return SynchronousFuture<ByteData>(
-      bytes.buffer.asByteData(bytes.offsetInBytes, bytes.lengthInBytes),
-    );
-  });
+        if (message == null) {
+          return SynchronousFuture<ByteData?>(null);
+        }
+        final String key = utf8.decode(message.buffer.asUint8List());
+        final File asset = File('${Directory.current.path}/$key');
+        if (!asset.existsSync()) {
+          return SynchronousFuture<ByteData?>(null);
+        }
+        final Uint8List bytes = Uint8List.fromList(asset.readAsBytesSync());
+        return SynchronousFuture<ByteData>(
+          bytes.buffer.asByteData(bytes.offsetInBytes, bytes.lengthInBytes),
+        );
+      });
 }
 
 /// Harnessed pump for Nesba core widget tests.

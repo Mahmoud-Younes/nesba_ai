@@ -27,7 +27,10 @@ const String _validResponse = '''
 void main() {
   test('sends the local time and reads the mealType from the model', () async {
     final _FakeGenerator generator = _FakeGenerator(
-      _validResponse.replaceFirst('{"kcal":600,', '{"mealType":"dinner","kcal":600,'),
+      _validResponse.replaceFirst(
+        '{"kcal":600,',
+        '{"mealType":"dinner","kcal":600,',
+      ),
     );
     final analyzer = GeminiMealAnalyzer(
       generator: generator,
@@ -49,7 +52,10 @@ void main() {
     ).analyze('meal');
     final unknown = await GeminiMealAnalyzer(
       generator: _FakeGenerator(
-        _validResponse.replaceFirst('{"kcal":600,', '{"mealType":"brunch","kcal":600,'),
+        _validResponse.replaceFirst(
+          '{"kcal":600,',
+          '{"mealType":"brunch","kcal":600,',
+        ),
       ),
       languageCode: () => 'en',
     ).analyze('meal');

@@ -21,6 +21,11 @@ val missingReleaseSigningProperties = requiredReleaseSigningProperties.filter {
 val releaseStoreFile = releaseKeyProperties.getProperty("storeFile")
     ?.let { rootProject.file(it) }
 
+// Outside-Play distribution uses a separate application ID in the same
+// Firebase project. Default builds keep the original package name.
+val outsideDistribution =
+    (project.findProperty("outsideDistribution") as String?).toBoolean()
+
 android {
     namespace = "com.example.nesba_ai"
     compileSdk = flutter.compileSdkVersion
@@ -43,6 +48,9 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.nesba_ai"
+        if (outsideDistribution) {
+            applicationIdSuffix = ".outside"
+        }
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

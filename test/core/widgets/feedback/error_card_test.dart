@@ -6,10 +6,12 @@ import '../../../helpers/pump_app.dart';
 
 void main() {
   const String title = 'استغرق التحليل وقتًا طويلًا';
-  const String body = 'قد تكون الشبكة بطيئة أو الخدمة مزدحمة. وصفك باقٍ كما كتبته';
+  const String body =
+      'قد تكون الشبكة بطيئة أو الخدمة مزدحمة. وصفك باقٍ كما كتبته';
 
-  testWidgets('renders icon, title, body and both actions on errorContainer',
-      (WidgetTester tester) async {
+  testWidgets('renders icon, title, body and both actions on errorContainer', (
+    WidgetTester tester,
+  ) async {
     await pumpNesbaWidget(
       tester,
       ErrorCard(
@@ -23,8 +25,9 @@ void main() {
       ),
     );
 
-    final ColorScheme scheme =
-        Theme.of(tester.element(find.byType(ErrorCard))).colorScheme;
+    final ColorScheme scheme = Theme.of(
+      tester.element(find.byType(ErrorCard)),
+    ).colorScheme;
     final Container root = tester.widget<Container>(
       find.descendant(
         of: find.byType(ErrorCard),
@@ -40,8 +43,9 @@ void main() {
     expect(find.text('إلغاء'), findsOneWidget);
   });
 
-  testWidgets('actions are pressable and callbacks fire',
-      (WidgetTester tester) async {
+  testWidgets('actions are pressable and callbacks fire', (
+    WidgetTester tester,
+  ) async {
     int retries = 0;
     await pumpNesbaWidget(
       tester,
@@ -50,9 +54,12 @@ void main() {
         title: title,
         body: body,
         actions: <(String, VoidCallback?)>[
-          ('إعادة المحاولة', () {
-            retries++;
-          }),
+          (
+            'إعادة المحاولة',
+            () {
+              retries++;
+            },
+          ),
         ],
       ),
     );
@@ -61,13 +68,13 @@ void main() {
     expect(retries, 1);
   });
 
-  testWidgets('renders without an actions row when none are passed',
-      (WidgetTester tester) async {
-    await pumpNesbaWidget(tester, const ErrorCard(
-      icon: Icons.cloud_off,
-      title: title,
-      body: body,
-    ));
+  testWidgets('renders without an actions row when none are passed', (
+    WidgetTester tester,
+  ) async {
+    await pumpNesbaWidget(
+      tester,
+      const ErrorCard(icon: Icons.cloud_off, title: title, body: body),
+    );
 
     expect(find.text(title), findsOneWidget);
     expect(find.byType(TextButton), findsNothing);

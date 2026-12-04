@@ -60,11 +60,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   String _tabName(int index) => switch (index) {
-        0 => 'log',
-        1 => 'review',
-        2 => 'swaps',
-        _ => 'unknown',
-      };
+    0 => 'log',
+    1 => 'review',
+    2 => 'swaps',
+    _ => 'unknown',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -74,10 +74,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         index: _currentIndex,
         children: <Widget>[
           LogScreen(onGoToReview: () => _goTo(1)),
-          ReviewScreen(
-            onGoToLog: () => _goTo(0),
-            onRelogMeal: _relogMeal,
-          ),
+          ReviewScreen(onGoToLog: () => _goTo(0), onRelogMeal: _relogMeal),
           SwapsScreen(onGoToLog: () => _goTo(0)),
         ],
       ),

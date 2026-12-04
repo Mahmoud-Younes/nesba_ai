@@ -38,9 +38,10 @@ void main() {
     final ReviewCubit cubit = ReviewCubit(repo)..watchLive();
     await cubit.load();
 
-    for (final String id in cubit.state.meals
-        .map((Map<String, dynamic> m) => m['id'] as String)
-        .toList()) {
+    for (final String id
+        in cubit.state.meals
+            .map((Map<String, dynamic> m) => m['id'] as String)
+            .toList()) {
       await cubit.removeMeal(id);
     }
     await Future<void>.delayed(const Duration(seconds: 2));

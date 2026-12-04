@@ -128,7 +128,10 @@ class MacroGrid extends StatelessWidget {
             Container(
               width: 10.r,
               height: 10.r,
-              decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+              ),
             ),
             SizedBox(width: 6.w),
             Flexible(
@@ -199,5 +202,4 @@ class MacroGrid extends StatelessWidget {
       ],
     );
   }
-
 }

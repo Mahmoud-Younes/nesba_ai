@@ -5,21 +5,23 @@ import 'package:nesba_ai/core/widgets/rows/macro_grid.dart';
 import '../../../helpers/pump_app.dart';
 
 void main() {
-  final List<({String current, String target})> data = <({String current, String target})>[
-    (current: '78', target: '120'),
-    (current: '210', target: '260'),
-    (current: '42', target: '70'),
-  ];
+  final List<({String current, String target})> data =
+      <({String current, String target})>[
+        (current: '78', target: '120'),
+        (current: '210', target: '260'),
+        (current: '42', target: '70'),
+      ];
 
   // MacroGrid._value renders «\u2066current / target\u2069 unit» (LRI…PDI).
   List<String> valueLines() => <String>[
-        '\u206678 / 120\u2069 جرام',
-        '\u2066210 / 260\u2069 جرام',
-        '\u206642 / 70\u2069 جرام',
-      ];
+    '\u206678 / 120\u2069 جرام',
+    '\u2066210 / 260\u2069 جرام',
+    '\u206642 / 70\u2069 جرام',
+  ];
 
-  testWidgets('normal scale renders the 3-column grid',
-      (WidgetTester tester) async {
+  testWidgets('normal scale renders the 3-column grid', (
+    WidgetTester tester,
+  ) async {
     await pumpNesbaWidget(
       tester,
       MacroGrid(protein: data[0], carbs: data[1], fat: data[2]),
@@ -42,8 +44,9 @@ void main() {
     }
   });
 
-  testWidgets('textScaler 1.6 collapses to a single column',
-      (WidgetTester tester) async {
+  testWidgets('textScaler 1.6 collapses to a single column', (
+    WidgetTester tester,
+  ) async {
     // The FlutterTest font advances a full square per glyph (~2x the real
     // IBM Plex metrics), so the 1.6-scaled value lines overflow 390dp; a
     // wider bounded canvas keeps the collapse logic (textScaler-based) and

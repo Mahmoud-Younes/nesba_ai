@@ -8,12 +8,7 @@ import 'package:nesba_ai/core/style/fonts/font_weight_helper.dart';
 /// Portion stepper (spec §2.4): − / + 48dp icon buttons around a tabular
 /// «×N» value; minus sits on the start edge (mirrors automatically in RTL).
 class QtyStepper extends StatelessWidget {
-  const QtyStepper({
-    required this.value,
-    this.onMinus,
-    this.onPlus,
-    super.key,
-  });
+  const QtyStepper({required this.value, this.onMinus, this.onPlus, super.key});
 
   /// Current portion multiplier, rendered as «×1.5» between the buttons.
   final double value;
@@ -23,8 +18,9 @@ class QtyStepper extends StatelessWidget {
   // Deck multiplier set {×0.5, ×1, ×1.5, ×2} — drop a trailing «.0».
   String _label() {
     final String fixed = value.toStringAsFixed(1);
-    final String digits =
-        fixed.endsWith('.0') ? fixed.substring(0, fixed.length - 2) : fixed;
+    final String digits = fixed.endsWith('.0')
+        ? fixed.substring(0, fixed.length - 2)
+        : fixed;
     return '×$digits';
   }
 

@@ -31,26 +31,26 @@ class AnalysisFootnoteLine extends StatelessWidget {
   Widget _child(BuildContext context) {
     return switch (_phase) {
       1 => TextApp(
-          text: context.translate(LangKeys.analysisFootnote),
-          theme: _noteStyle(context),
-        ),
+        text: context.translate(LangKeys.analysisFootnote),
+        theme: _noteStyle(context),
+      ),
       2 => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.schedule,
-              size: 14.r,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.schedule,
+            size: 14.r,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          SizedBox(width: 4.w),
+          Expanded(
+            child: TextApp(
+              text: context.translate(LangKeys.analysisSlowNote),
+              theme: _noteStyle(context),
             ),
-            SizedBox(width: 4.w),
-            Expanded(
-              child: TextApp(
-                text: context.translate(LangKeys.analysisSlowNote),
-                theme: _noteStyle(context),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
+      ),
       _ => const SizedBox.shrink(),
     };
   }
@@ -59,20 +59,16 @@ class AnalysisFootnoteLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     return AnimatedSwitcher(
-      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 300),
+      duration: reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 300),
       layoutBuilder: (Widget? currentChild, List<Widget> previousChildren) {
         return Stack(
           alignment: AlignmentDirectional.centerStart,
-          children: <Widget>[
-            ...previousChildren,
-            ?currentChild,
-          ],
+          children: <Widget>[...previousChildren, ?currentChild],
         );
       },
-      child: KeyedSubtree(
-        key: ValueKey<int>(_phase),
-        child: _child(context),
-      ),
+      child: KeyedSubtree(key: ValueKey<int>(_phase), child: _child(context)),
     );
   }
 }

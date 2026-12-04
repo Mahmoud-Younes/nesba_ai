@@ -13,43 +13,43 @@ class MockTodayDataSource {
   final List<Map<String, dynamic>> _meals = _seed();
 
   static List<Map<String, dynamic>> _seed() => <Map<String, dynamic>>[
-        <String, dynamic>{
-          'id': 'mock_meal_101',
-          'name': 'شوفان بالحليب والموز',
-          'type': 'breakfast',
-          'kcal': 380,
-          'time': '07:40',
-          'sync': 'ok',
-          'groupKey': 'today',
-        },
-        <String, dynamic>{
-          'id': 'mock_meal_102',
-          'name': 'قهوة بالحليب',
-          'type': 'snack',
-          'kcal': 90,
-          'time': '10:15',
-          'sync': 'pending',
-          'groupKey': 'today',
-        },
-        <String, dynamic>{
-          'id': 'mock_meal_103',
-          'name': 'صدر دجاج مشوي مع أرز',
-          'type': 'lunch',
-          'kcal': 620,
-          'time': '13:30',
-          'sync': 'ok',
-          'groupKey': 'today',
-        },
-        <String, dynamic>{
-          'id': 'mock_meal_104',
-          'name': 'سلطة خضراء بالفيتا',
-          'type': 'dinner',
-          'kcal': 150,
-          'time': '20:10',
-          'sync': 'failed',
-          'groupKey': 'yesterday',
-        },
-      ];
+    <String, dynamic>{
+      'id': 'mock_meal_101',
+      'name': 'شوفان بالحليب والموز',
+      'type': 'breakfast',
+      'kcal': 380,
+      'time': '07:40',
+      'sync': 'ok',
+      'groupKey': 'today',
+    },
+    <String, dynamic>{
+      'id': 'mock_meal_102',
+      'name': 'قهوة بالحليب',
+      'type': 'snack',
+      'kcal': 90,
+      'time': '10:15',
+      'sync': 'pending',
+      'groupKey': 'today',
+    },
+    <String, dynamic>{
+      'id': 'mock_meal_103',
+      'name': 'صدر دجاج مشوي مع أرز',
+      'type': 'lunch',
+      'kcal': 620,
+      'time': '13:30',
+      'sync': 'ok',
+      'groupKey': 'today',
+    },
+    <String, dynamic>{
+      'id': 'mock_meal_104',
+      'name': 'سلطة خضراء بالفيتا',
+      'type': 'dinner',
+      'kcal': 150,
+      'time': '20:10',
+      'sync': 'failed',
+      'groupKey': 'yesterday',
+    },
+  ];
 
   /// CD-06: the goal exists only after the user sets it — 0 until then.
   int get goalKcal {
@@ -64,10 +64,10 @@ class MockTodayDataSource {
   }
 
   int get consumedKcal => _meals.fold(
-        0,
-        (int sum, Map<String, dynamic> row) =>
-            sum + ((row['kcal'] as num? ?? 0).toInt()),
-      );
+    0,
+    (int sum, Map<String, dynamic> row) =>
+        sum + ((row['kcal'] as num? ?? 0).toInt()),
+  );
 
   List<Map<String, dynamic>> todayMeals() => List.of(_meals);
 
@@ -77,9 +77,8 @@ class MockTodayDataSource {
   void insertMeal(int index, Map<String, dynamic> row) =>
       _meals.insert(index.clamp(0, _meals.length), row);
 
-  void removeMeal(String mealId) => _meals.removeWhere(
-        (Map<String, dynamic> row) => row['id'] == mealId,
-      );
+  void removeMeal(String mealId) =>
+      _meals.removeWhere((Map<String, dynamic> row) => row['id'] == mealId);
 
   /// Test isolation — restores the seed rows.
   void reset() {
