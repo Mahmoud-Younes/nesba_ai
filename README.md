@@ -10,7 +10,7 @@ Describe what you ate in plain words → get calorie and macro estimates → cor
 
 | | | |
 |---|---|---|
-| ![Splash](handoff/screenshots/01-splash.png) | ![Onboarding](handoff/screenshots/02-onboarding-1.png) | ![Sign in](handoff/screenshots/05-login.png) |
+| ![Onboarding](handoff/screenshots/03-onboarding-2.png) | ![Onboarding](handoff/screenshots/02-onboarding-1.png) | ![Sign in](handoff/screenshots/05-login.png) |
 | ![Log meal](handoff/screenshots/09-log-typed.png) | ![Analysis result](handoff/screenshots/10-log-result.png) | ![Review day](handoff/screenshots/14-review-day.png) |
 | ![Review week](handoff/screenshots/15-review-week.png) | ![Meal swaps](handoff/screenshots/16-swaps.png) | ![Settings](handoff/screenshots/17-settings.png) |
 
