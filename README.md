@@ -8,11 +8,39 @@ Describe what you ate in plain words → get calorie and macro estimates → cor
 
 ## Preview
 
-| | | |
-|---|---|---|
-| ![Onboarding](handoff/screenshots/03-onboarding-2.png) | ![Onboarding](handoff/screenshots/02-onboarding-1.png) | ![Sign in](handoff/screenshots/05-login.png) |
-| ![Log meal](handoff/screenshots/09-log-typed.png) | ![Analysis result](handoff/screenshots/10-log-result.png) | ![Review day](handoff/screenshots/14-review-day.png) |
-| ![Review week](handoff/screenshots/15-review-week.png) | ![Meal swaps](handoff/screenshots/16-swaps.png) | ![Settings](handoff/screenshots/17-settings.png) |
+Each section is **one horizontal row you can scroll sideways**: it opens with a still frame of the animated tour, then every screenshot in order — **English journey → Arabic (light) → Arabic (dark) → Firebase evidence**.
+
+### 1. English journey (23 screenshots)
+
+|  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| <img src="handoff/screenshots/animated/english-still.png" width="140" alt="Animated tour — still frame"><br>Animated tour — still frame | <img src="handoff/screenshots/english/01-splash.png" width="140" alt="Splash"><br>01 · Splash | <img src="handoff/screenshots/english/02-onboarding-1.png" width="140" alt="Onboarding 1"><br>02 · Onboarding 1 | <img src="handoff/screenshots/english/03-onboarding-2.png" width="140" alt="Onboarding 2"><br>03 · Onboarding 2 | <img src="handoff/screenshots/english/04-onboarding-3.png" width="140" alt="Onboarding 3"><br>04 · Onboarding 3 | <img src="handoff/screenshots/english/05-login.png" width="140" alt="Sign in"><br>05 · Sign in | <img src="handoff/screenshots/english/06-login-validation.png" width="140" alt="Validation"><br>06 · Validation | <img src="handoff/screenshots/english/07-sign-up.png" width="140" alt="Create account"><br>07 · Create account | <img src="handoff/screenshots/english/08-log-idle.png" width="140" alt="Log empty"><br>08 · Log empty | <img src="handoff/screenshots/english/09-log-typed.png" width="140" alt="Log typed"><br>09 · Log typed | <img src="handoff/screenshots/english/10-analyzing.png" width="140" alt="Analyzing"><br>10 · Analyzing | <img src="handoff/screenshots/english/11-result.png" width="140" alt="Result"><br>11 · Result | <img src="handoff/screenshots/english/12-result-details.png" width="140" alt="Details"><br>12 · Details | <img src="handoff/screenshots/english/13-item-correction.png" width="140" alt="Correction"><br>13 · Correction | <img src="handoff/screenshots/english/14-saved-feedback.png" width="140" alt="Saved + Undo"><br>14 · Saved + Undo | <img src="handoff/screenshots/english/15-review-day.png" width="140" alt="Review day"><br>15 · Review day | <img src="handoff/screenshots/english/16-review-week.png" width="140" alt="Review week"><br>16 · Review week | <img src="handoff/screenshots/english/17-swaps.png" width="140" alt="Alternatives"><br>17 · Alternatives | <img src="handoff/screenshots/english/18-settings.png" width="140" alt="Settings"><br>18 · Settings | <img src="handoff/screenshots/english/19-google-accounts-count.png" width="140" alt="Google picker"><br>19 · Google picker | <img src="handoff/screenshots/english/20-your-stats-empty.png" width="140" alt="Stats empty"><br>20 · Stats empty | <img src="handoff/screenshots/english/21-your-stats-filled.png" width="140" alt="Stats filled"><br>21 · Stats filled | <img src="handoff/screenshots/english/22-your-stats-saving.png" width="140" alt="Stats saving"><br>22 · Stats saving | <img src="handoff/screenshots/english/23-your-stats-persisted.png" width="140" alt="Stats saved"><br>23 · Stats saved |
+
+### 2. Arabic — light (15 screenshots)
+
+|  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| <img src="handoff/screenshots/animated/arabic-light-still.png" width="140" alt="Animated tour — still frame"><br>Animated tour — still frame | <img src="handoff/screenshots/arabic/01-splash-ar.png" width="140" alt="شعار البداية"><br>01 · شعار البداية | <img src="handoff/screenshots/arabic/02-log-idle-ar.png" width="140" alt="وصف الوجبة"><br>02 · وصف الوجبة | <img src="handoff/screenshots/arabic/02b-profile-data-ar.png" width="140" alt="بياناتك"><br>03 · بياناتك | <img src="handoff/screenshots/arabic/03-log-typed-ar.png" width="140" alt="الوجبة مكتوبة"><br>04 · الوجبة مكتوبة | <img src="handoff/screenshots/arabic/04-analyzing-ar.png" width="140" alt="جارٍ التحليل"><br>05 · جارٍ التحليل | <img src="handoff/screenshots/arabic/05-result-ar.png" width="140" alt="النتيجة"><br>06 · النتيجة | <img src="handoff/screenshots/arabic/06-result-details-ar.png" width="140" alt="التفاصيل"><br>07 · التفاصيل | <img src="handoff/screenshots/arabic/07-item-correction-ar.png" width="140" alt="تصحيح العنصر"><br>08 · تصحيح العنصر | <img src="handoff/screenshots/arabic/08-saved-feedback-ar.png" width="140" alt="أُضيفت إلى وجبات اليوم"><br>09 · أُضيفت إلى وجبات اليوم | <img src="handoff/screenshots/arabic/09-review-day-ar.png" width="140" alt="مراجعة اليوم"><br>10 · مراجعة اليوم | <img src="handoff/screenshots/arabic/10-review-week-ar.png" width="140" alt="مراجعة الأسبوع"><br>11 · مراجعة الأسبوع | <img src="handoff/screenshots/arabic/11-swaps-ar.png" width="140" alt="البدائل"><br>12 · البدائل | <img src="handoff/screenshots/arabic/12-settings-ar.png" width="140" alt="الإعدادات"><br>13 · الإعدادات | <img src="handoff/screenshots/arabic/13-login-ar.png" width="140" alt="تسجيل الدخول"><br>14 · تسجيل الدخول | <img src="handoff/screenshots/arabic/14-google-signin-attempt.png" width="140" alt="نافذة اختيار الحساب"><br>15 · نافذة اختيار الحساب |
+
+### 3. Arabic — dark (10 screenshots)
+
+|  |  |  |  |  |  |  |  |  |  |  |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| <img src="handoff/screenshots/animated/arabic-dark-still.png" width="140" alt="Animated tour — still frame"><br>Animated tour — still frame | <img src="handoff/screenshots/arabic/dark-02-log-idle.png" width="140" alt="وصف الوجبة"><br>01 · وصف الوجبة | <img src="handoff/screenshots/arabic/dark-03-log-typed.png" width="140" alt="الوجبة مكتوبة"><br>02 · الوجبة مكتوبة | <img src="handoff/screenshots/arabic/dark-04-analyzing.png" width="140" alt="جارٍ التحليل"><br>03 · جارٍ التحليل | <img src="handoff/screenshots/arabic/dark-05-result.png" width="140" alt="النتيجة"><br>04 · النتيجة | <img src="handoff/screenshots/arabic/dark-06-result-details.png" width="140" alt="التفاصيل"><br>05 · التفاصيل | <img src="handoff/screenshots/arabic/dark-07-item-correction.png" width="140" alt="تصحيح العنصر"><br>06 · تصحيح العنصر | <img src="handoff/screenshots/arabic/dark-09-review-week.png" width="140" alt="مراجعة الأسبوع"><br>07 · مراجعة الأسبوع | <img src="handoff/screenshots/arabic/dark-11-swaps.png" width="140" alt="البدائل"><br>08 · البدائل | <img src="handoff/screenshots/arabic/dark-12-settings.png" width="140" alt="الإعدادات"><br>09 · الإعدادات | <img src="handoff/screenshots/arabic/dark-15-your-stats.png" width="140" alt="بياناتك"><br>10 · بياناتك |
+
+### 4. Firebase evidence (3 screenshots)
+
+|  |  |  |  |
+| --- | --- | --- | --- |
+| <img src="handoff/screenshots/animated/firebase-still.png" width="240" alt="Animated tour — still frame"><br>Animated tour — still frame | <img src="handoff/screenshots/firebase-analytics/01-firestore-usage.png" width="240" alt="Firestore usage — 7 days"><br>01 · Firestore usage — 7 days | <img src="handoff/screenshots/firebase-analytics/02-firestore-meal-document.png" width="240" alt="Saved meal document"><br>02 · Saved meal document | <img src="handoff/screenshots/firebase-analytics/03-gemini-metrics.png" width="240" alt="Gemini metrics"><br>03 · Gemini metrics |
+
+**For HR and recruiters.** The pictures show a working data path, not a design mock-up. Meals are written to Firestore with macros, sync status and alternatives. AI calls are measured for success rate and latency. That is evidence of production-minded work.
+
+**For software engineers.** Firestore usage shows reads and writes across seven days with last week as a comparison. The document view shows the stored meal schema (`kcal`, `protein`, `carbs`, `fat`, `dayKey`, `syncStatus`, `alternatives`) and a saved record. The Gemini panel shows 124 requests, a 90.3% success rate, 8.15s p95 latency and 89K tokens. Those figures matter when reviewing error handling, retries and cost.
+
+**For customers.** Every estimate becomes a saved record you can review later. Your corrections and alternatives travel with the meal, so the app keeps what you decided. All figures come from a demo/test account.
+
+Full indexes: [Arabic screenshots](handoff/screenshots/arabic/README.md) and [English screenshots](handoff/screenshots/english/README.md).
 
 ---
 
